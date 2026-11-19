@@ -34,10 +34,10 @@
         <div class="ui two column grid">
             <div class="row">
                 <div class="column">
-                    <div class="ui medium header" th:text="|Last 12 Months Actual's were ${incomeExpense.sumActual().formatCurrency()}|"></div>
+                    <div class="ui medium header" th:text="|Last 12 Months had ${incomeExpense.actualIncome().formatCurrency()} Incoming vs ${incomeExpense.actualExpense().formatCurrency()} Outgoing|"></div>
                 </div>
                 <div class="column">
-                    <div class="ui medium header" th:text="|Next 12 Months Projected is ${incomeExpense.sumProjected().formatCurrency()}|"></div>
+                    <div class="ui medium header" th:text="|Next 12 Months Projected has ${incomeExpense.projectedIncome().formatCurrency()} Incoming vs ${incomeExpense.projectedExpense().formatCurrency()} Outgoing|"></div>
                 </div>
             </div>
             <div class="row">
@@ -45,7 +45,7 @@
                     <div class="ui multiple progress"
                          th:attr="data-total=${incomeExpense.sumActual().amount()}, data-value=${incomeExpense.actualIncome().amount()} + ',' + ${incomeExpense.actualExpense().amount()}"
                          id="actual-progress"
-                         th:hx-on:load="|$('#actual-progress').progress({ text: { percent : '{bar} {percent}%', bars: ['Income', 'Expenses'] }})|">
+                         th:hx-on:load="|$('#actual-progress').progress({ text: { percent : '{bar} {percent}%', bars: ['Incoming', 'Outgoing'] }})|">
                         <div class="blue bar">
                             <div class="centered progress"></div>
                         </div>
@@ -58,7 +58,7 @@
                     <div class="ui multiple progress"
                          th:attr="data-total=${incomeExpense.sumProjected().amount()}, data-value=${incomeExpense.projectedIncome().amount()} + ',' + ${incomeExpense.projectedExpense().amount()}"
                          id="projected-progress"
-                         th:hx-on:load="|$('#projected-progress').progress({ text: { percent : '{bar} {percent}%', bars: ['Income', 'Expenses'] }})|">
+                         th:hx-on:load="|$('#projected-progress').progress({ text: { percent : '{bar} {percent}%', bars: ['Incoming', 'Outgoing'] }})|">
                         <div class="blue bar">
                             <div class="centered progress"></div>
                         </div>
