@@ -50,7 +50,7 @@
              class="ui horizontal mini fitted divider"
              th:text="${account.category}"></div>
         <a th:href="|@{/accounts/}${#uris.escapePathSegment(account.fullName)}| + (${#strings.isEmpty(fy)} ? '' : '?fy=' + ${fy})"
-           class="item" th:attr="data-tooltip = ${account.hasNote()} ? ${account.note} : _">
+           class="item" th:attr="data-tooltip = ${account.hasNote()} ? ${account.note} : _" data-position="right center">
             <div class="ui grid">
                 <div class="left aligned attached eight wide column">
                     <div class="header" th:text="${account.name}">name</div>
