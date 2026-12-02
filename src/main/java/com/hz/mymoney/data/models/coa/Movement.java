@@ -64,7 +64,7 @@ public record Movement(LocalDate date, String sourceAccount, String description,
 	}
 
 	public Money getValue(Money newPrice) {
-		return newPrice.multiply(amount);
+		return amount.multiply(newPrice);
 	}
 
 	public boolean isBetween(LocalDate startDate, LocalDate endDate) {
