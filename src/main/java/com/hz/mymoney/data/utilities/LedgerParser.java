@@ -32,7 +32,9 @@ public class LedgerParser {
 	private static final Pattern INDENTED = Pattern.compile("^(\\t| {2,})+");
 	private static final Pattern ONE_OR_MORE_SPACES = Pattern.compile("(\\s+)");
 	private static final Pattern STANDARD_SEPARATOR = Pattern.compile("(\\t| {2,})+");
-	private static final Pattern LINE_STARTS_WITH_DATE = Pattern.compile("^\\d{4}[/-]\\d{1,2}[/-]\\d{1,2}\\s.*");
+	private static final Pattern STANDARD_DIRECTIVE = Pattern.compile("^(account|alias|apply|assert|bucket|capture|check|comment|commodity|define|end comment|expr|fixed|include|payee|tag|test|year|i|o|b|h)\\s.*");
+	private static final Pattern BEANCOUNT_DIRECTIVE = Pattern.compile("^(\\d{4}[/-]\\d{1,2}[/-]\\d{1,2})\\s(open|close).*");
+	private static final Pattern LINE_STARTS_WITH_DATE = Pattern.compile("^(\\d{4}[/-]\\d{1,2}[/-]\\d{1,2})\\s.*");
 	private static final Pattern PRICE_LINE = Pattern.compile("^P\\s\\d{4}[/-]\\d{1,2}[/-]\\d{1,2}\\s.*");
 
 	public enum LedgerEntryState {
@@ -267,6 +269,9 @@ public class LedgerParser {
 				return LedgerEntryState.BLOCK_COMMENT_END;
 			}
 			return LedgerEntryState.BLOCK_COMMENT_START;
+		} else if (line.equalsIgnoreCase("comment")) {
+			currentState = LedgerEntryState.BLOCK_COMMENT_START;
+			return LedgerEntryState.BLOCK_COMMENT_START;
 		}
 
 		if (isIndented(line)) {
@@ -275,11 +280,10 @@ public class LedgerParser {
 			return LedgerEntryState.COMMENT_ENTRY;
 		} else if (isPriceEntry(line)) {
 			return LedgerEntryState.PRICE_ENTRY;
+		} else if (isDirective(line)) {
+			return LedgerEntryState.UNKNOWN;
 		} else if (isLedgerEntryStart(line)) {
 			return LedgerEntryState.LEDGER_START_ENTRY;
-		} else if (line.equalsIgnoreCase("comment")) {
-			currentState = LedgerEntryState.BLOCK_COMMENT_START;
-			return LedgerEntryState.BLOCK_COMMENT_START;
 		}
 
 		return LedgerEntryState.UNKNOWN;
@@ -310,6 +314,10 @@ public class LedgerParser {
 		}
 
 		return LedgerEntryState.UNKNOWN;
+	}
+
+	private boolean isDirective(String line) {
+		return BEANCOUNT_DIRECTIVE.matcher(line).find() || STANDARD_DIRECTIVE.matcher(line).find();
 	}
 
 	// test for date at start of line - line starts with yyyy/MM/dd or yyyy-MM-dd

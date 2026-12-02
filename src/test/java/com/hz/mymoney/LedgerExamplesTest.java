@@ -4,16 +4,14 @@ import com.hz.mymoney.data.models.Money;
 import com.hz.mymoney.data.models.ledger.Ledger;
 import com.hz.mymoney.data.models.ledger.LedgerEntry;
 import com.hz.mymoney.data.models.ledger.SharePosting;
-import com.hz.mymoney.data.utilities.LedgerParser;
 import com.hz.mymoney.data.utilities.MoneyParser;
+import com.hz.mymoney.utilities.LedgerHelper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -33,7 +31,7 @@ public class LedgerExamplesTest {
 				   expenses:groceries     $50.00
 				   Assets:checking
 				""";
-		Ledger ledger1 = parseLedgerString(basic);
+		Ledger ledger1 = LedgerHelper.parseStringToLedger(basic);
 		assertEquals(5, ledger1.getEntries().size());
 		assertEquals(2, ledger1.getOnlyLedgerEntries().size());
 		assertEquals(new Money("-500.00").amount(), ledger1.getOnlyLedgerEntries().getFirst().getLastPosting().getValue().amount());
@@ -52,13 +50,13 @@ public class LedgerExamplesTest {
 	@ParameterizedTest(name = "[{index}] a line starting with ''{0}'' is a comment")
 	@ValueSource(strings = {";", "#", "%", "|", "*"})
 	void commentCharactersAtColumnZeroAreIgnored(String marker) {
-		Ledger ledger = parseLedgerString(marker + " this is not a transaction 2024/01/01\n");
+		Ledger ledger = LedgerHelper.parseStringToLedger(marker + " this is not a transaction 2024/01/01\n");
 		assertTrue(ledger.getOnlyLedgerEntries().isEmpty());
 	}
 
 	@Test
 	void commentsBetweenTransactionsAreIgnored() {
-		Ledger ledger = parseLedgerString("""
+		Ledger ledger = LedgerHelper.parseStringToLedger("""
                     ; Header comment
                     2024/01/01 One
                         A  $1
@@ -75,7 +73,7 @@ public class LedgerExamplesTest {
 
 	@Test
 	void headerCommentBecomesTheTransactionNote() {
-		assertEquals("weekly shop", single("""
+		assertEquals("weekly shop", LedgerHelper.parseStringToSingleLedgerEntry("""
                     2024/01/01 Store ; weekly shop
                         A  $1
                         B
@@ -84,12 +82,12 @@ public class LedgerExamplesTest {
 
 	@Test
 	void noteIsNullWhenThereIsNoComment() {
-		assertNull(single("2024/01/01 Store\n    A  $1\n    B\n").getNote());
+		assertNull(LedgerHelper.parseStringToSingleLedgerEntry("2024/01/01 Store\n    A  $1\n    B\n").getNote());
 	}
 
 	@Test
 	void commentAfterAPostingAmountIsThePostingNote() {
-		LedgerEntry le = single("""
+		LedgerEntry le = LedgerHelper.parseStringToSingleLedgerEntry("""
                     2024/01/01 Store
                         Expenses:Food  $10  ; burger
                         Assets:Cash
@@ -101,7 +99,7 @@ public class LedgerExamplesTest {
 
 	@Test
 	void commentAfterAnAccountWithoutAmountIsThePostingNote() {
-		LedgerEntry le = single("""
+		LedgerEntry le = LedgerHelper.parseStringToSingleLedgerEntry("""
                     2024/01/01 Store
                         Expenses:Food  $10
                         Assets:Cash  ; paid by card
@@ -111,7 +109,7 @@ public class LedgerExamplesTest {
 
 	@Test
 	void commentTextDoesNotAffectAmountParsing() {
-		LedgerEntry le = single("""
+		LedgerEntry le = LedgerHelper.parseStringToSingleLedgerEntry("""
                     2024/01/01 Store
                         Expenses:Food  $10 ; costs $999 @ nothing = $0
                         Assets:Cash
@@ -150,13 +148,13 @@ public class LedgerExamplesTest {
 				| comment
 				* comment and org-mode outline node
 				""";
-		Ledger ledger = parseLedgerString(comment);
+		Ledger ledger = LedgerHelper.parseStringToLedger(comment);
 		assertEquals(5, ledger.getEntries().size());
 	}
 
 	@Test
 	void commentBlockIsSkippedEntirely() {
-		Ledger ledger = parseLedgerString("""
+		Ledger ledger = LedgerHelper.parseStringToLedger("""
                     comment
                     2024/01/01 Hidden
                         A  $1
@@ -173,7 +171,7 @@ public class LedgerExamplesTest {
 
 	@Test
 	void unterminatedCommentBlockSwallowsTheRestOfTheFile() {
-		Ledger ledger = parseLedgerString("""
+		Ledger ledger = LedgerHelper.parseStringToLedger("""
                     2024/01/01 Seen
                         A  $1
                         B
@@ -192,7 +190,7 @@ public class LedgerExamplesTest {
 		   a:b:c    100
 		   b:c:d    -100
 		""";
-		Ledger ledger1 = parseLedgerString(full);
+		Ledger ledger1 = LedgerHelper.parseStringToLedger(full);
 		assertEquals(1, ledger1.getEntries().size());
 		assertEquals(new Money("-100", ""), ledger1.getOnlyLedgerEntries().getFirst().getLastPosting().getAmount());
 		assertEquals(new Money("100", ""), ledger1.getOnlyLedgerEntries().getFirst().getFirstPosting().getAmount());
@@ -202,7 +200,7 @@ public class LedgerExamplesTest {
 		   a:b:c    100
 		   b:c:d
 		""";
-		Ledger ledger2 = parseLedgerString(optional);
+		Ledger ledger2 = LedgerHelper.parseStringToLedger(optional);
 		assertEquals(1, ledger2.getEntries().size());
 		assertEquals(new Money("-100", ""), ledger2.getOnlyLedgerEntries().getFirst().getLastPosting().getAmount());
 		assertEquals(new Money("100", ""), ledger2.getOnlyLedgerEntries().getFirst().getFirstPosting().getAmount());
@@ -221,16 +219,8 @@ public class LedgerExamplesTest {
 		""";
 //			a:b:f  10 "prepaid classes" ; Don't yet support quoted or lower case Strings as commodity type
 
-		Ledger ledger = parseLedgerString(commodity);
+		Ledger ledger = LedgerHelper.parseStringToLedger(commodity);
 		assertEquals(1, ledger.getEntries().size());
-	}
-
-	private LedgerEntry single(String text) {
-		return parseLedgerString(text).getOnlyLedgerEntries().getFirst();
-	}
-
-	private Ledger parseLedgerString(String ledgerString) {
-		return new LedgerParser().loadLedger(new ByteArrayInputStream(ledgerString.getBytes(StandardCharsets.UTF_8)));
 	}
 
 }
