@@ -109,6 +109,9 @@
     <div class="ui basic segment">
         <canvas id="netWorthGraph" style="height: 400px;width: 100%"></canvas>
     </div>
+    <div class="ui divider"></div>
+    <div th:replace="~{widgets/Financial :: Mix(${assetMixData})}"></div>
+    <div th:replace="~{widgets/Financial :: Mix(${liabilityMixData})}"></div>
 </main>
 <script th:inline="javascript" type="text/javascript">
     function onPageLoad() {
@@ -148,7 +151,7 @@
                         pointRadius: 1,
                         pointHoverRadius:4,
                         borderColor: '#00AA00',
-                        backgroundColor: '#00FF00',
+                        backgroundColor: '#48E4C1',
                         borderWidth: 1,
                         fill: 'origin'
                     },

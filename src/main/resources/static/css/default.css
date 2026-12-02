@@ -51,3 +51,15 @@
 }
 
 @media print { .noprint  { display: none; } }
+
+.muted-black {
+    color: #6b6f78;
+}
+
+.mix {
+    display:flex;
+    height:34px;
+    border-radius:8px;
+    overflow:hidden;
+    gap:2px
+}

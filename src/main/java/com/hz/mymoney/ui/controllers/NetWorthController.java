@@ -21,6 +21,8 @@ public class NetWorthController {
 		try {
 			PageSupport.populateDefaultModelData(model, release.getVersion());
 			model.addAttribute("netWorth", uiModelBuilderService.createNetWorthTemplateData());
+			model.addAttribute("assetMixData", uiModelBuilderService.createAssetMixData());
+			model.addAttribute("liabilityMixData", uiModelBuilderService.createLiabilityMixData());
 		} catch (Exception e) {
 			log.error("index Page Generation Exception {}", e.getMessage(), e);
 		}

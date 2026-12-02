@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<body>
+<div class="ui raised segment" th:fragment="Mix (mixData)">
+    <div class="ui two column grid">
+        <div class="column"><h3 class="ui header" th:text="${mixData.title}">XXXX</h3></div>
+        <div class="right aligned column"><div class="ui small text muted-black" th:text="${mixData.total.formatCurrency()}">$924,200</div></div>
+    </div>
+    <div class="mix">
+        <div th:each="part : ${mixData.parts}" th:style="|flex:${part.flexSize()};background:${part.colour}|"></div>
+    </div>
+    <div class="ui equal width compact grid">
+        <div class="row"></div>
+        <div class="row">
+            <div class="column" th:each="part : ${mixData.parts}">
+                <div class="ui two column very compact grid">
+                    <div class="row">
+                        <div class="one wide column">
+                            <div th:style="|display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle;background:${part.colour}|"></div>
+                        </div>
+                        <div class="left aligned fifteen wide column"><span class="ui text" th:text="${part.text}">Checking</span></div>
+                    </div>
+                    <div class="row">
+                        <div class="fifteen wide column"><b style="font-variant-numeric:tabular-nums"><span th:text="${part.amount.formatCurrency()}">$18,400</span> <span class="muted-black" th:text="${#numbers.formatPercent(part.percentage(),1,2)}">2.0%</span></b></div>
+                        <div class="one wide column"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
