@@ -1,4 +1,4 @@
-package com.hz.mymoney.ui.services;
+	package com.hz.mymoney.ui.services;
 
 import com.hz.mymoney.configuration.AccountConstants;
 import com.hz.mymoney.data.models.Money;
@@ -9,19 +9,24 @@ import com.hz.mymoney.data.models.ledger.LedgerEntry;
 import com.hz.mymoney.data.services.LedgerServices;
 import com.hz.mymoney.data.services.PriceHistoryServices;
 import com.hz.mymoney.data.services.SchedulesServices;
+import com.hz.mymoney.data.utilities.ColorFade;
 import com.hz.mymoney.ui.models.*;
 import com.hz.mymoney.ui.models.charts.YearlyIncomeExpense;
+import com.hz.mymoney.ui.models.support.MixGroup;
 import com.hz.mymoney.ui.models.templates.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.awt.*;
+import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -41,6 +46,68 @@ public class ModelBuilderService {
 
 	public boolean isLedgerReadOnly() {
 		return dataLoaderService.getLedger().isReadOnly();
+	}
+
+	public List<HealthIndicator> createHealthIndicators() {
+		ChartOfAccounts coa = dataLoaderService.getCoa();
+		Money totalAssets = coa.getBalanceForAccountType(ASSETS_PREFIX, shareValueService.getInvestmentHistory());
+		Money totalLiabilities = coa.getBalanceForAccountType(LIABILITIES_PREFIX, shareValueService.getInvestmentHistory()).abs();
+		Money totalLiquid = coa.getBalanceForAccountType(CASH_ACCOUNTS, shareValueService.getInvestmentHistory());
+		Money totalProperty = coa.getBalanceForAccountType(PROPERTY, shareValueService.getInvestmentHistory());
+		Money totalLoan = coa.getBalanceForAccountType(PROPERTY_LOANS, shareValueService.getInvestmentHistory()).abs();
+		Money totalUnsecured = coa.getBalanceForAccountType(UNSECURED_DEBT, shareValueService.getInvestmentHistory()).abs();
+
+		BigDecimal DARatio = totalAssets.divide(totalLiabilities.add(totalAssets), RoundingMode.HALF_UP).amount();
+		BigDecimal LRatio = totalLiquid.divide(MINIMUM_LIQUIDITY, RoundingMode.HALF_UP);
+		BigDecimal HERatio = totalProperty.divide(totalProperty.add(totalLoan), RoundingMode.HALF_UP).amount();
+		BigDecimal UDRatio = UNSECURED_DEBT_LIMIT.subtract(totalUnsecured.amount()).divide(UNSECURED_DEBT_LIMIT, RoundingMode.HALF_UP);
+
+		return List.of(
+				new HealthIndicator("Assets to Liabilities", "Target greater than 50%", DARatio, 50),
+				new HealthIndicator("Liquidity", "Minimum $10,000 Cash available", LRatio, 100),
+				new HealthIndicator("Home Equity", "Property Value against Mortgage", HERatio, 50),
+				new HealthIndicator("Unsecured Debt", "Credit Cards vs Limit", UDRatio, 80)
+		);
+	}
+
+	public MixData createAssetMixData() {
+		ChartOfAccounts coa = dataLoaderService.getCoa();
+		Money total = coa.getBalanceForAccountType(ASSETS_PREFIX, shareValueService.getInvestmentHistory());
+
+		Map<String, Money> summedAssets = createSummed(ASSETS_PREFIX, coa);
+
+		ColorFade fader = new ColorFade(new Color(11, 94, 73, 0), new Color(128, 255, 255, 0));
+		return new MixData("Asset mix", total, summedAssets.entrySet()
+				.stream()
+				.sorted((o1, o2) -> o2.getValue().compareTo(o1.getValue()))
+				.limit(5)
+				.sorted(Map.Entry.comparingByValue())
+				.map(stringMoneyEntry -> new MixPart(stringMoneyEntry.getKey(), stringMoneyEntry.getValue(), total, fader.fade()))
+				.toList());
+	}
+
+	public MixData createLiabilityMixData() {
+		ChartOfAccounts coa = dataLoaderService.getCoa();
+		Money total = coa.getBalanceForAccountType(LIABILITIES_PREFIX, shareValueService.getInvestmentHistory()).abs();
+
+		Map<String, Money> summedLiabilities = createSummed(LIABILITIES_PREFIX, coa);
+
+		ColorFade fader = new ColorFade(new Color(184, 58, 73, 0), new Color(32, 0, 128, 128));
+		return new MixData("Liability mix", total, summedLiabilities.entrySet()
+				.stream()
+				.sorted(Map.Entry.comparingByValue())
+				.limit(5)
+				.map(stringMoneyEntry -> new MixPart(stringMoneyEntry.getKey(), stringMoneyEntry.getValue().abs(), total, fader.fade()))
+				.toList());
+	}
+
+	private Map<String, Money> createSummed(String accountType, ChartOfAccounts coa) {
+		SortedSet<com.hz.mymoney.data.models.coa.Account> liabilities = coa.getAccountsOfType(accountType, true);
+
+		return liabilities.stream()
+				.map(account -> new MixGroup(account.getCategory(), account.getBalance(LocalDate.now(), shareValueService.getInvestmentHistory())))
+				.collect(groupingBy(MixGroup::account, Collectors.reducing(Money.ZERO, MixGroup::total, Money::add)));
+
 	}
 
 	public IncomeExpense createIncomeExpense() {

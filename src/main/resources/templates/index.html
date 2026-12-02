@@ -11,6 +11,24 @@
                 <div class="ui fluid vertical menu">
                     <div th:replace="~{fragments/Account :: BalanceSheet (${currentPosition})}"></div>
                 </div>
+                <h3 class="ui header">Financial Health</h3>
+                <div class="ui raised segment">
+                    <div class="ui items">
+                        <div class="item" th:each="health : ${healthIndicators}">
+                            <div class="content">
+                                <div class="meta">
+                                    <span class="ui tiny header" th:text="${health.title()}">Debt-to-asset</span>
+                                    <span th:class="|ui ${health.tagColor()} label|" th:text="${health.tag()}">Healthy</span>
+                                    <b><span class="ui right floated text" th:text="${#numbers.formatPercent(health.ratio(),1,2)}">44.3%</span></b>
+                                </div>
+                                <div class="track" role="img">
+                                    <i th:style="|width:${#numbers.formatPercent(health.ratio(),1,2)};background:#0f8a6a|"></i><em th:style="|left:${health.indicator()}%|"></em>
+                                </div>
+                                <div class="extra" th:text="${health.subtitle()}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="six wide column">
                 <h3 class="ui header">Recurring Transactions</h3>

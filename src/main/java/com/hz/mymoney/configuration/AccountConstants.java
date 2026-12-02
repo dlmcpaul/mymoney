@@ -1,5 +1,7 @@
 package com.hz.mymoney.configuration;
 
+import java.math.BigDecimal;
+
 // Account names used that should be extracted as configuration options
 public class AccountConstants {
 	private AccountConstants() {}
@@ -55,6 +57,14 @@ public class AccountConstants {
 	// Scheduled Reporting
 	public static final String INCOMING = INCOME_PREFIX;
 	public static final String OUTGOING = EXPENSES_PREFIX;
+
+	// Health Checks
+	public static final String CASH_ACCOUNTS = ASSETS_PREFIX + "Cash:";
+	public static final BigDecimal MINIMUM_LIQUIDITY = new BigDecimal("10000.00");
+	public static final String UNSECURED_DEBT = LIABILITIES_PREFIX + "Credit Card:";
+	public static final BigDecimal UNSECURED_DEBT_LIMIT = new BigDecimal("15000.00");
+	public static final String PROPERTY = ASSETS_PREFIX + "Property:";
+	public static final String PROPERTY_LOANS = LIABILITIES_PREFIX + "Mortgage:";
 
 	// Magic Strings
 	public static final String SUPER_CONTRIBUTION_NOTE = "Super Contribution Transfer";  // Identifies the transfer is a Super Contribution

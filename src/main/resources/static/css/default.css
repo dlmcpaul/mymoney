@@ -63,3 +63,17 @@
     overflow:hidden;
     gap:2px
 }
+
+.ratios{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.ratio-row .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ratio-row .top b{font-size:18px;font-variant-numeric:tabular-nums}
+
+.track{position:relative;height:8px;background:#f0eee8;border-radius:4px;margin:8px 0 4px}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.track em{position:absolute;top:-3px;width:2px;height:14px;background:#16181d}
+.ratio-row small{color:#6b6f78;font-size:12px}
+
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600;margin-left:4px}
+.pill.g{background:#d9f0e8;color:#0f8a6a}
+.pill.r{background:#fbe3dd;color:#e0573d}
+.pill.n{background:#efede7;color:#6b6f78}

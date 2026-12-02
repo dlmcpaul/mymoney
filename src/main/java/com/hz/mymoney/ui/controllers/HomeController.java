@@ -38,6 +38,7 @@ public class HomeController {
 		try {
 			PageSupport.populateDefaultModelData(model, release.getVersion());
 			PageSupport.populateDefaultPageModelData(model, uiModelBuilderService);
+			model.addAttribute("healthIndicators", uiModelBuilderService.createHealthIndicators());
 			if (message != null) {
 				htmxResponse.addTrigger("showMessage", message);
 			}
