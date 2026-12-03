@@ -19,14 +19,12 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.awt.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
-import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -76,8 +74,8 @@ public class ModelBuilderService {
 
 		Map<String, Money> summedAssets = createSummed(ASSETS_PREFIX, coa);
 
-		ColorFade fader = new ColorFade(new Color(11, 94, 73, 0), new Color(128, 255, 255, 0));
-		return new MixData("Asset mix", total, summedAssets.entrySet()
+		ColorFade fader = new ColorFade(new ColorFade.Rgb(11, 94, 73), new ColorFade.Rgb(128, 255, 255));
+		return new MixData("Asset Mix", total, summedAssets.entrySet()
 				.stream()
 				.sorted((o1, o2) -> o2.getValue().compareTo(o1.getValue()))
 				.limit(5)
@@ -92,8 +90,8 @@ public class ModelBuilderService {
 
 		Map<String, Money> summedLiabilities = createSummed(LIABILITIES_PREFIX, coa);
 
-		ColorFade fader = new ColorFade(new Color(184, 58, 73, 0), new Color(32, 0, 128, 128));
-		return new MixData("Liability mix", total, summedLiabilities.entrySet()
+		ColorFade fader = new ColorFade(new ColorFade.Rgb(184, 58, 73), new ColorFade.Rgb(32, 0, 128));
+		return new MixData("Liability Mix", total, summedLiabilities.entrySet()
 				.stream()
 				.sorted(Map.Entry.comparingByValue())
 				.limit(5)

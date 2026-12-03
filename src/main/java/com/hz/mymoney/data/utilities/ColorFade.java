@@ -1,13 +1,13 @@
 package com.hz.mymoney.data.utilities;
 
-import java.awt.*;
-
 public final class ColorFade {
-	private final Color start;
-	private final Color end;
+	public record Rgb(int r,int g,int b) {}
+
+	private final Rgb start;
+	private final Rgb end;
 	private float index;
 
-	public ColorFade(Color start, Color end) {
+	public ColorFade(Rgb start, Rgb end) {
 		this.start = start;
 		this.end = end;
 		this.index = 1;
@@ -17,11 +17,11 @@ public final class ColorFade {
 		float progress = Math.clamp((index-1) / 12, 0.0f, 1.0f);
 		index += 2;
 
-		int r = (int) (start.getRed() + progress * (end.getRed() - start.getRed()));
-		int g = (int) (start.getGreen() + progress * (end.getGreen() - start.getGreen()));
-		int b = (int) (start.getBlue() + progress * (end.getBlue() - start.getBlue()));
+		int r = (int) (start.r() + progress * (end.r() - start.r()));
+		int g = (int) (start.g() + progress * (end.g() - start.g()));
+		int b = (int) (start.b() + progress * (end.b() - start.b()));
 
-		Color result = new Color(r, g, b);
-		return String.format("#%02x%02x%02x", result.getRed(), result.getGreen(), result.getBlue());
+		Rgb result = new Rgb(r, g, b);
+		return String.format("#%02x%02x%02x", result.r(), result.g(), result.b());
 	}
 }
