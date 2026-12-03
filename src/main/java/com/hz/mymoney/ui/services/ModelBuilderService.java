@@ -1,4 +1,4 @@
-	package com.hz.mymoney.ui.services;
+package com.hz.mymoney.ui.services;
 
 import com.hz.mymoney.configuration.AccountConstants;
 import com.hz.mymoney.data.models.Money;
