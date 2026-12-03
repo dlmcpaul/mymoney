@@ -49,9 +49,11 @@ public class LedgerServices {
 
 	public void makeChartOfAccounts(Ledger ledger) {
 		// Convert to Chart of Accounts
-		this.coa = new ChartOfAccounts(LocalDate.now().plusDays(1));
+		ChartOfAccounts local  = new ChartOfAccounts(LocalDate.now().plusDays(1));
 		ledger.getOnlyLedgerEntries()
-			.forEach(entry -> mapLedgerEntryToPostings(coa, entry));
+			.forEach(entry -> mapLedgerEntryToPostings(local, entry));
+		// Swap in complete coa at end
+		this.coa = local;
 	}
 
 	private Optional<IPosting> findMatching(List<IPosting> postings, IPosting posting) {
