@@ -30,7 +30,7 @@ public final class FileSupport {
 	}
 
 	public static void writeBuffer(Path file, List<?> contents) throws IOException {
-		try (var out = Files.newBufferedWriter(file, StandardCharsets.UTF_8, StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.SYNC)) {
+		try (var out = Files.newBufferedWriter(file, StandardCharsets.UTF_8, StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.SYNC, StandardOpenOption.TRUNCATE_EXISTING)) {
 			for (Object entry : contents) {
 				out.write(entry.toString());
 			}
