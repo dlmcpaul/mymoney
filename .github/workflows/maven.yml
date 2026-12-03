@@ -31,5 +31,34 @@ jobs:
         java-version: '21'
         distribution: 'temurin'
         cache: maven
-    - name: Build with Maven
-      run: ./mvnw -B package --file pom.xml
+    - name: Build and test with coverage
+      run: ./mvnw -B verify --file pom.xml
+    - name: Publish coverage summary
+      if: always()
+      run: |
+        csv=target/site/jacoco/jacoco.csv
+        if [ ! -f "$csv" ]; then
+          echo "No JaCoCo report found." >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        python3 - "$csv" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+        import csv, sys
+        rows = list(csv.DictReader(open(sys.argv[1])))
+        print("## Test coverage")
+        print()
+        print("| Counter | Covered | Total | Coverage |")
+        print("|---|---:|---:|---:|")
+        for counter in ("LINE", "BRANCH", "INSTRUCTION", "METHOD"):
+            missed = sum(int(r[f"{counter}_MISSED"]) for r in rows)
+            covered = sum(int(r[f"{counter}_COVERED"]) for r in rows)
+            total = missed + covered
+            pct = 100 * covered / total if total else 0
+            print(f"| {counter.title()} | {covered} | {total} | {pct:.1f}% |")
+        PY
+    - name: Upload coverage report
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: jacoco-report
+        path: target/site/jacoco/
+        if-no-files-found: ignore
