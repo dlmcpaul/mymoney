@@ -129,7 +129,7 @@ public class SchedulesServices {
 	}
 
 	public void reloadSchedules() throws IOException {
-		if (schedulesFileName.contains(CLASSPATH_URL_PREFIX)) {
+		if (schedulesFileName.startsWith(CLASSPATH_URL_PREFIX)) {
 			this.loadSchedulesFromClassPath(schedulesFileName);
 		} else {
 			this.loadSchedulesFromArgs(schedulesFileName);
