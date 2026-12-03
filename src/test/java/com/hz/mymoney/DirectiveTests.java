@@ -11,7 +11,8 @@ class DirectiveTests {
 	@Test
 	void testBeancountDirectiveIsParsedButIgnored() {
 		String line = """
-				2026/10/10 open assets:cash:bank account""";
+				2026/10/10 open assets:cash:bank account
+				""";
 
 		Ledger ledger = LedgerHelper.parseStringToLedger(line);
 

@@ -18,4 +18,11 @@ public class LedgerHelper {
 		return new LedgerParser().loadLedger(new ByteArrayInputStream(ledgerString.getBytes(StandardCharsets.UTF_8)));
 	}
 
+	public static String ledgerToString(Ledger ledger) {
+		StringBuilder builder = new StringBuilder();
+		for (Object entry : ledger.getEntries()) {
+			builder.append(entry.toString());
+		}
+		return builder.toString();
+	}
 }

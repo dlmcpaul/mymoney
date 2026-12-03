@@ -5,6 +5,6 @@ import org.jetbrains.annotations.NotNull;
 public record RawEntry(String line) implements Entry {
 	@Override
 	public @NotNull String toString() {
-		return line;
+		return line + "\n";
 	}
 }

@@ -92,19 +92,28 @@ public class LedgerParser {
 			LedgerEntry ledgerEntry = null;
 			while ((line = br.readLine()) != null) {
 				lineNo++;
-				switch (scanLine(line)) {
+				switch (scanLine(line, ledgerEntry)) {
 					case LEDGER_START_ENTRY -> {
 						addLedgerEntry(ledger, ledgerEntry);
 						ledgerEntry = newLedgerEntry(line);
 					}
-					case PRICE_ENTRY -> addPriceEntry(ledger, line);
+					case PRICE_ENTRY -> {
+						addLedgerEntry(ledger, ledgerEntry);
+						ledgerEntry = null;
+						addPriceEntry(ledger, line);
+					}
 					case CASH_POSTING -> addPosting(ledgerEntry, parseCashPosting(line));
 					case FUND_POSTING -> addPosting(ledgerEntry, parseFundPosting(line));
 					case SHARE_POSTING -> addPosting(ledgerEntry, parseSharePosting(line));
 					case SHARE_RESET_POSTING -> addPosting(ledgerEntry, parseShareResetPosting(line));
 					case REMAINDER_POSTING -> addRemainderPosting(ledgerEntry, line);
 					case COMMENT_POSTING -> addRawPosting(ledgerEntry, line);
-					case UNKNOWN, COMMENT_ENTRY, BLOCK_COMMENT_START, BLOCK_COMMENT_END -> ledger.add(new RawEntry(line)); // Treat Comments as Raw Entries for now
+					case UNKNOWN, COMMENT_ENTRY, BLOCK_COMMENT_START -> {  // Close off ledger entry and write raw
+						addLedgerEntry(ledger, ledgerEntry);
+						ledgerEntry = null;
+						ledger.add(new RawEntry(line));
+					}
+					case BLOCK_COMMENT_END -> ledger.add(new RawEntry(line));
 				}
 			}
 			addLedgerEntry(ledger, ledgerEntry);
@@ -261,7 +270,7 @@ public class LedgerParser {
 		return new FundPosting(account, MoneyParser.parseMoney(amount), getNote(line));
 	}
 
-	public LedgerEntryState scanLine(String line) {
+	public LedgerEntryState scanLine(String line, LedgerEntry current) {
 
 		if (currentState.equals(LedgerEntryState.BLOCK_COMMENT_START)) {
 			if (line.equalsIgnoreCase("end comment")) {
@@ -274,7 +283,7 @@ public class LedgerParser {
 			return LedgerEntryState.BLOCK_COMMENT_START;
 		}
 
-		if (isIndented(line)) {
+		if (isIndented(line) && current != null) {
 			return scanIndentLine(line);
 		} else if (line.isBlank() || isCommentLine(line)) {
 			return LedgerEntryState.COMMENT_ENTRY;

@@ -3,6 +3,8 @@ package com.hz.mymoney;
 import com.hz.mymoney.data.models.ledger.Ledger;
 import com.hz.mymoney.data.utilities.FileSupport;
 import com.hz.mymoney.data.utilities.LedgerParser;
+import com.hz.mymoney.utilities.LedgerHelper;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
@@ -41,6 +43,20 @@ class RoundTripTests {
 		String writeFileContent = Files.readString(filePath);
 
 		assertEquals(readFileContent, writeFileContent);
+	}
+
+	@Test
+	void testRawEntryOrder() {
+		String ledger =
+"""
+2026/01/01 Coffee
+  Expenses:Food  $5.00
+  Assets:Cash  -$5.00
+account Assets:Cash
+    note Wallet money
+""";
+		Ledger myLedger = LedgerHelper.parseStringToLedger(ledger);
+		assertEquals(ledger, LedgerHelper.ledgerToString(myLedger));
 	}
 
 }
