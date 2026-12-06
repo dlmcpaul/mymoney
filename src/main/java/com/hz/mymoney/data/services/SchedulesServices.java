@@ -110,6 +110,11 @@ public class SchedulesServices {
 			throw new FileSaveFailedException("Failed to Save Schedules file " + schedulesFileName);
 		}
 
+		if (Files.notExists(Path.of(schedulesFileName)) || scheduleLedger.getEntries().isEmpty()) {
+			log.error("No schedules to save");
+			throw new FileSaveFailedException("Failed to Save Schedules file " + schedulesFileName);
+		}
+
 		if (scheduleLedger.isReadOnly()) {
 			log.error("Cannot Save a Read Only Schedules");
 			throw new FileSaveFailedException("Failed to Save Schedules as it is read-only");
@@ -118,7 +123,7 @@ public class SchedulesServices {
 		try {
 			if (scheduleLedger.fileChanged(Files.getLastModifiedTime(Path.of(schedulesFileName)))) {
 				log.error("File {} has changed", schedulesFileName);
-				throw new FileSaveFailedException("Failed to Save Ledger as it has been updated");
+				throw new FileSaveFailedException("Failed to Save Ledger as it has been updated externally");
 			}
 			scheduleLedger.setLedgerFileStamp(FileSupport.writeFile(schedulesFileName, "Schedules", scheduleLedger.getEntries()));
 		} catch (IOException e) {
