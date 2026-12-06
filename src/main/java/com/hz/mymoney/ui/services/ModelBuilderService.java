@@ -19,7 +19,6 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -55,16 +54,11 @@ public class ModelBuilderService {
 		Money totalLoan = coa.getBalanceForAccountType(PROPERTY_LOANS, shareValueService.getInvestmentHistory()).abs();
 		Money totalUnsecured = coa.getBalanceForAccountType(UNSECURED_DEBT, shareValueService.getInvestmentHistory()).abs();
 
-		BigDecimal DARatio = totalAssets.divide(totalLiabilities.add(totalAssets), RoundingMode.HALF_UP).amount();
-		BigDecimal LRatio = totalLiquid.divide(MINIMUM_LIQUIDITY, RoundingMode.HALF_UP);
-		BigDecimal HERatio = totalProperty.divide(totalProperty.add(totalLoan), RoundingMode.HALF_UP).amount();
-		BigDecimal UDRatio = UNSECURED_DEBT_LIMIT.subtract(totalUnsecured.amount()).divide(UNSECURED_DEBT_LIMIT, RoundingMode.HALF_UP);
-
 		return List.of(
-				new HealthIndicator("Assets to Liabilities", "Target greater than 50%", DARatio, 50),
-				new HealthIndicator("Liquidity", "Minimum $10,000 Cash available", LRatio, 100),
-				new HealthIndicator("Home Equity", "Property Value against Mortgage", HERatio, 50),
-				new HealthIndicator("Unsecured Debt", "Credit Cards vs Limit", UDRatio, 80)
+				new HealthIndicator("Assets to Liabilities", "Target greater than 50%", totalAssets.amount(), totalLiabilities.add(totalAssets).amount(),50),
+				new HealthIndicator("Liquidity", "Minimum $10,000 Cash available", totalLiquid.amount(), MINIMUM_LIQUIDITY,100),
+				new HealthIndicator("Home Equity", "Property Value against Mortgage", totalProperty.amount(), totalProperty.add(totalLoan).amount(),50),
+				new HealthIndicator("Unsecured Debt", "Credit Cards vs Limit", UNSECURED_DEBT_LIMIT.subtract(totalUnsecured.amount()), UNSECURED_DEBT_LIMIT,66)
 		);
 	}
 
