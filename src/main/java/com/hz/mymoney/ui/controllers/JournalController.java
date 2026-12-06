@@ -3,6 +3,7 @@ package com.hz.mymoney.ui.controllers;
 // Handles all post requests
 
 import com.hz.mymoney.ui.exceptions.InvalidJournalEntryException;
+import com.hz.mymoney.ui.exceptions.ValidationException;
 import com.hz.mymoney.ui.models.Toast;
 import com.hz.mymoney.ui.models.inputs.BasicJournalInput;
 import com.hz.mymoney.ui.models.inputs.DistributionTypeInput;
@@ -117,7 +118,7 @@ public class JournalController {
 				.build();
 	}
 
-	@ExceptionHandler(InvalidJournalEntryException.class)
+	@ExceptionHandler(exception={InvalidJournalEntryException.class, ValidationException.class})
 	@HxRetarget(value = "#JournalError")
 	public View handleError(InvalidJournalEntryException ex, HtmxRequest htmxRequest, HtmxResponse htmxResponse) {
 		if (htmxRequest.isHtmxRequest()) {
