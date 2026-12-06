@@ -9,6 +9,7 @@ import com.hz.mymoney.data.services.LedgerServices;
 import com.hz.mymoney.data.services.PriceHistoryServices;
 import com.hz.mymoney.data.services.SchedulesServices;
 import com.hz.mymoney.data.services.StartupServices;
+import com.hz.mymoney.ui.exceptions.InvalidJournalEntryException;
 import com.hz.mymoney.ui.exceptions.ValidationException;
 import com.hz.mymoney.ui.models.inputs.BasicJournalInput;
 import com.hz.mymoney.ui.models.inputs.DistributionTypeInput;
@@ -70,7 +71,7 @@ public class FileUpdateService {
 				sourceAccount = CAPITAL_RETURN_INCOME;
 			}
 			default ->
-				throw new IllegalStateException("Unexpected value: " + distributionInputJournal.getDistributionType());
+				throw new InvalidJournalEntryException("Unexpected value: " + distributionInputJournal.getDistributionType());
 		}
 
 		log.info("New Distribution Journal Generated {} {} {} {}", distributionInputJournal.getJournalDate(), description, sourceAccount, destinationAccount);
