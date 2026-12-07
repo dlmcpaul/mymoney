@@ -32,7 +32,7 @@ public class AccountConstants {
 	// Taxes
 	public static final String EMPLOYMENT_TAXES = EXPENSES_PREFIX + "Employment:Taxes";
 	public static final String DONATIONS = EXPENSES_PREFIX + "Cash:Donations";
-	public static final String TAX_DEDUCTIONS = EXPENSES_PREFIX + "Tax";
+	public static final String TAX_DEDUCTIONS = EXPENSES_PREFIX + "Tax:";
 	public static final String PAYG_DEDUCTIONS = EXPENSES_PREFIX + "Cash:Tax";
 
 	// Super
