@@ -9,6 +9,8 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 
+import static com.hz.mymoney.configuration.AccountConstants.*;
+
 @RequiredArgsConstructor
 public class SingleAccountTemplateData {
 	public final String accountName;
@@ -30,7 +32,7 @@ public class SingleAccountTemplateData {
 	}
 
 	public boolean showRunningTotal() {
-		return allTransactions || accountName.startsWith("Income:") || accountName.startsWith("Expenses:");
+		return allTransactions || accountName.startsWith(INCOME_PREFIX) || accountName.startsWith(EXPENSES_PREFIX);
 	}
 
 	public boolean isShareAccount() {
@@ -38,11 +40,11 @@ public class SingleAccountTemplateData {
 	}
 
 	public boolean isAmountOnly() {
-		return accountName.startsWith("Income:") || accountName.startsWith("Expenses:") || accountName.startsWith("Equity:");
+		return accountName.startsWith(INCOME_PREFIX) || accountName.startsWith(EXPENSES_PREFIX) || accountName.startsWith(EQUITY_PREFIX);
 	}
 
 	public Money balance() {
-		if (accountName.startsWith("Assets:") || accountName.startsWith("Income:")) {
+		if (accountName.startsWith(ASSETS_PREFIX) || accountName.startsWith(INCOME_PREFIX)) {
 			return account.balance().abs();
 		}
 		return account.balance();
