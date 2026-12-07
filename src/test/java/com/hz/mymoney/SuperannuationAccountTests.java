@@ -227,6 +227,21 @@ class SuperannuationAccountTests {
 		}
 
 		@Test
+		void sameDayOpenAndCloseCountsAsOneYear() {
+			assertDecimal("0.1", account("1100", OPENED, movement(OPENING, "1000")).yearlyReturn());
+		}
+
+		@Test
+		void sameDayOpenAndCloseWithContributionsCountsAsOneYear() {
+			assertDecimal("0.1", account("1100", OPENED, contribution("1000")).yearlyReturn());
+		}
+
+		@Test
+		void closingDateBeforeOpeningDateCountsAsOneYear() {
+			assertDecimal("0.1", account("1100", OPENED.minusDays(30), movement(OPENING, "1000")).yearlyReturn());
+		}
+
+		@Test
 		void resultIsRoundedToFourDecimalPlaces() {
 			BigDecimal result = account("4000", OPENED.plusDays(365), movement(OPENING, "3000")).yearlyReturn();
 			assertEquals(new BigDecimal("0.3333"), result);
