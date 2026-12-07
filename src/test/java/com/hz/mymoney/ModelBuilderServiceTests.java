@@ -9,25 +9,8 @@ import com.hz.mymoney.data.models.ledger.Ledger;
 import com.hz.mymoney.data.services.LedgerServices;
 import com.hz.mymoney.data.services.PriceHistoryServices;
 import com.hz.mymoney.data.services.SchedulesServices;
-import com.hz.mymoney.ui.models.Account;
-import com.hz.mymoney.ui.models.HealthIndicator;
-import com.hz.mymoney.ui.models.IncomeExpense;
-import com.hz.mymoney.ui.models.InvestmentSummary;
-import com.hz.mymoney.ui.models.MixData;
-import com.hz.mymoney.ui.models.MixPart;
-import com.hz.mymoney.ui.models.MonthlyIncomeExpense;
-import com.hz.mymoney.ui.models.NetAssetLiabilityPosition;
-import com.hz.mymoney.ui.models.ScheduledTransaction;
-import com.hz.mymoney.ui.models.SummedTransaction;
-import com.hz.mymoney.ui.models.Transaction;
-import com.hz.mymoney.ui.models.templates.AllAccountsTemplateData;
-import com.hz.mymoney.ui.models.templates.EquityTemplateData;
-import com.hz.mymoney.ui.models.templates.InvestmentsTemplateData;
-import com.hz.mymoney.ui.models.templates.NetWorthTemplateData;
-import com.hz.mymoney.ui.models.templates.SingleAccountTemplateData;
-import com.hz.mymoney.ui.models.templates.SuperTemplateData;
-import com.hz.mymoney.ui.models.templates.TaxTemplateData;
-import com.hz.mymoney.ui.models.templates.TrendsTemplateData;
+import com.hz.mymoney.ui.models.*;
+import com.hz.mymoney.ui.models.templates.*;
 import com.hz.mymoney.ui.services.ModelBuilderService;
 import com.hz.mymoney.ui.services.ReportModelBuilderService;
 import com.hz.mymoney.utilities.LedgerHelper;
@@ -39,11 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.SortedSet;
-import java.util.TreeSet;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -158,7 +137,7 @@ class ModelBuilderServiceTests {
 	void assetMixTotalsAllAssetsAndSortsPartsAscending() {
 		MixData mix = service.createAssetMixData();
 
-		assertEquals("Asset mix", mix.title());
+		assertEquals("Asset Mix", mix.title());
 		assertMoney(526_045, mix.total());
 		assertFalse(mix.parts().isEmpty());
 		assertTrue(mix.parts().size() <= 5);
@@ -172,7 +151,7 @@ class ModelBuilderServiceTests {
 	void liabilityMixUsesPositiveAmounts() {
 		MixData mix = service.createLiabilityMixData();
 
-		assertEquals("Liability mix", mix.title());
+		assertEquals("Liability Mix", mix.title());
 		assertMoney(300_050, mix.total());
 		assertEquals(2, mix.parts().size());
 		mix.parts().forEach(part -> assertTrue(part.amount().compareTo(Money.ZERO) > 0));
