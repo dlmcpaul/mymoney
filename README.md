@@ -77,6 +77,46 @@ java -jar mymoney.jar --ledger=myledger.ledger --schedules=schedules.ledger --co
 
 There is also a demo docker image available using dummy data just ```docker run -p 8081:8081 dlmcpaul/mymoney:demo```
 
+### Running in Docker with your own files
+
+The image runs as an unprivileged `mymoney` user (UID/GID `10001`) and reads ledger files from the `/data` volume.
+Relative file arguments resolve inside `/data`.
+
+Mount a directory, not individual files. When saving, the app writes `<file>.tmp` next to the original and renames it over the top, which fails on a single-file bind mount.
+
+```
+docker run -p 8081:8081 \
+  -v "$PWD/ledgers:/data" \
+  dlmcpaul/mymoney \
+  --ledger=myledger.ledger --schedules=schedules.ledger --commodities=commodities.txt
+```
+
+The container user needs write access to the mounted directory. Either give UID `10001` ownership of it:
+
+```
+sudo chown -R 10001:10001 ./ledgers
+```
+
+or run the container as your own user instead:
+
+```
+docker run -p 8081:8081 --user "$(id -u):$(id -g)" -v "$PWD/ledgers:/data" dlmcpaul/mymoney --ledger=myledger.ledger
+```
+
+You can also bake a different UID/GID into the image: `docker build --build-arg APP_UID=1000 --build-arg APP_GID=1000 .`
+
+To use a named volume instead of a host directory:
+
+```
+docker volume create mymoney-data
+docker run -p 8081:8081 -v mymoney-data:/data dlmcpaul/mymoney --ledger=myledger.ledger
+```
+
+#### Health check
+
+The image has a `HEALTHCHECK` that polls the actuator health endpoint (`/mymoney/actuator/health`) every 30 seconds. `docker ps` shows the container as `healthy` or `unhealthy`, and `docker inspect --format '{{json .State.Health}}' <container>` shows recent results.
+If you change `server.port` or `server.servlet.context-path`, update the probe URL to match, e.g. `-e HEALTHCHECK_URL=http://localhost:9090/actuator/health`.
+
 If the ledger file is read ok then a web page at http://localhost:8081/mymoney will be available with 9 pages
 
 - DashBoard : Shows Balance Sheet (Assets & Liabilities), Scheduled Transactions, Monthly Profit & Loss along with Forms for ledger entry creation
