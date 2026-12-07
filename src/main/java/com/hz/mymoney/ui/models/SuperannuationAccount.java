@@ -79,7 +79,9 @@ public record SuperannuationAccount(String name, String fullName, Money balance,
 	}
 
 	public BigDecimal yearlyReturn() {
-		BigDecimal yearsOpen = BigDecimal.valueOf((closingDate.toEpochDay() - openingDate.toEpochDay() + 364) / 365);
+		// Part years round up to a whole year, so an account opened and closed on the same day counts as one year.
+		long daysOpen = closingDate.toEpochDay() - openingDate.toEpochDay();
+		BigDecimal yearsOpen = BigDecimal.valueOf(Math.max(1, (daysOpen + 364) / 365));
 		Money adjustedBalance = openingBalance().add(contributions());
 		Money closingBalance = isClosed() ? transfersOut() : balance();
 
