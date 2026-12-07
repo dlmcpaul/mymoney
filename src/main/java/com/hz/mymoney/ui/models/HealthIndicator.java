@@ -26,7 +26,7 @@ public record HealthIndicator(String title, String subtitle, BigDecimal amount, 
 
 	public String tag() {
 		int current = ratio().multiply(BigDecimal.valueOf(100)).intValue();
-		if (current == 100) {
+		if (current >= 90) {
 			return "Excellent";
 		}
 		if (current < indicator) {
