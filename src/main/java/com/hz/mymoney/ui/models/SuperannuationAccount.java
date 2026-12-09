@@ -83,6 +83,7 @@ public record SuperannuationAccount(String name, String fullName, Money balance,
 		long daysOpen = closingDate.toEpochDay() - openingDate.toEpochDay();
 		BigDecimal yearsOpen = BigDecimal.valueOf(Math.max(1, (daysOpen + 364) / 365));
 		Money adjustedBalance = openingBalance().add(contributions());
+		// Closing balance automatically includes Losses, Admin (insurance and fees) & Taxes
 		Money closingBalance = isClosed() ? transfersOut() : balance();
 
 		if (adjustedBalance.isZero()) {
