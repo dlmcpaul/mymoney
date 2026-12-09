@@ -102,6 +102,7 @@ class PageSupportTests {
 		LocalDate after = LocalDate.now();
 		assertEquals("1.2.3", model.getAttribute("releaseVersion"));
 		LocalDate today = (LocalDate) model.getAttribute("today");
+		assertNotNull(today);
 		assertTrue(today.equals(before) || today.equals(after));
 		assertEquals(IMPUTATION_ACCOUNT, model.getAttribute("defaultFrankingAccount"));
 		verifyNoInteractions(service);
@@ -138,6 +139,7 @@ class PageSupportTests {
 		PageSupport.populateDefaultModelData(other, "b");
 
 		List<Menu> menus = (List<Menu>) model.getAttribute("menuList");
+		assertNotNull(menus);
 		assertSame(menus, other.getAttribute("menuList"));
 		assertThrows(UnsupportedOperationException.class, () -> menus.add(new Menu("X", "x", "X")));
 	}

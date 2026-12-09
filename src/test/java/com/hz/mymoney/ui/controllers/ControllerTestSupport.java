@@ -4,6 +4,7 @@ import com.hz.mymoney.components.ReleaseInfoContributor;
 import com.hz.mymoney.ui.services.FileUpdateService;
 import com.hz.mymoney.ui.services.ModelBuilderService;
 import com.hz.mymoney.ui.services.PrefillLogicService;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -110,14 +111,14 @@ abstract class ControllerTestSupport {
 		}
 
 		@Override
-		public void render(Map<String, ?> model, HttpServletRequest request, HttpServletResponse response) {
+		public void render(Map<String, ?> model, @NonNull HttpServletRequest request, HttpServletResponse response) {
 			response.setContentType("text/html");
 		}
 	}
 
 	static final class StubViewResolver implements ViewResolver, Ordered {
 		@Override
-		public View resolveViewName(String viewName, Locale locale) {
+		public View resolveViewName(@NonNull String viewName, @NonNull Locale locale) {
 			return new StubView(viewName);
 		}
 

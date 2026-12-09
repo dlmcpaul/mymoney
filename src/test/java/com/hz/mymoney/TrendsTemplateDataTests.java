@@ -216,14 +216,14 @@ class TrendsTemplateDataTests {
 			List<Point> points = points(data.dataSetAsJson());
 
 			assertEquals(1, points.size());
-			assertPoint(points.get(0), TODAY.format(DateTimeFormatter.ISO_LOCAL_DATE), "100");
+			assertPoint(points.getFirst(), TODAY.format(DateTimeFormatter.ISO_LOCAL_DATE), "100");
 		}
 
 		@Test
 		void nonIncomeValuesKeepSign() {
 			var data = new TrendsTemplateData(EXPENSE, "30d", List.of(movement(TODAY, "-15")));
 
-			assertPoint(points(data.dataSetAsJson()).get(0), TODAY.format(DateTimeFormatter.ISO_LOCAL_DATE), "-15");
+			assertPoint(points(data.dataSetAsJson()).getFirst(), TODAY.format(DateTimeFormatter.ISO_LOCAL_DATE), "-15");
 		}
 
 		@Test
