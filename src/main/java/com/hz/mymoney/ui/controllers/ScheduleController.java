@@ -41,7 +41,12 @@ public class ScheduleController {
 
 			PageSupport.populateDefaultPageModelData(model, uiModelBuilderService);
 
-			htmxResponse.addTrigger("showMessage", new Toast("success", "Success", "Schedule " + scheduleDescription + " Skipped" ));
+			if (schedule.isPresent()) {
+				htmxResponse.addTrigger("showMessage", new Toast("success", "Success", "Schedule " + scheduleDescription + " Skipped" ));
+			} else {
+				log.warn("Schedule Skip requested for unknown schedule {}", scheduleDescription);
+				htmxResponse.addTrigger("showMessage", new Toast("error", "Failed", "Schedule " + scheduleDescription + " Not Found" ));
+			}
 		} catch (Exception e) {
 			log.error("Schedule Skip Exception {}", e.getMessage(), e);
 			htmxResponse.addTrigger("showMessage", new Toast("error", "Failed", "Schedule " + scheduleDescription + " Failed to Skip " + e.getMessage() ));
@@ -67,7 +72,12 @@ public class ScheduleController {
 
 			PageSupport.populateDefaultPageModelData(model, uiModelBuilderService);
 
-			htmxResponse.addTrigger("showMessage", new Toast("success", "Success", "Schedule " + scheduleDescription + " Posted" ));
+			if (schedule.isPresent()) {
+				htmxResponse.addTrigger("showMessage", new Toast("success", "Success", "Schedule " + scheduleDescription + " Posted" ));
+			} else {
+				log.warn("Schedule Post requested for unknown schedule {}", scheduleDescription);
+				htmxResponse.addTrigger("showMessage", new Toast("error", "Failed", "Schedule " + scheduleDescription + " Not Found" ));
+			}
 		} catch (Exception e) {
 			log.error("Schedule Post Exception {}", e.getMessage(), e);
 			htmxResponse.addTrigger("showMessage", new Toast("error", "Failed", "Schedule " + scheduleDescription + " Failed to Post " + e.getMessage() ));

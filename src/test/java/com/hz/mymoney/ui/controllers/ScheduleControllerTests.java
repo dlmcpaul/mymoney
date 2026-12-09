@@ -43,7 +43,7 @@ class ScheduleControllerTests extends ControllerTestSupport {
 	}
 
 	@Test
-	void skipUnknownScheduleDoesNothingButStillReportsSuccess() throws Exception {
+	void skipUnknownScheduleReportsError() throws Exception {
 		when(modelBuilderService.getSchedule("Nope")).thenReturn(Optional.empty());
 
 		MvcResult result = mvc.perform(htmxPost("/schedule/skip").param("scheduleDescription", "Nope"))
@@ -51,7 +51,11 @@ class ScheduleControllerTests extends ControllerTestSupport {
 				.andReturn();
 
 		verify(fileUpdateService, never()).skipSchedule(any());
-		assertThat(trigger(result)).contains("success").contains("Schedule Nope Skipped");
+		assertThat(trigger(result))
+				.contains("error")
+				.contains("Schedule Nope Not Found")
+				.doesNotContain("Skipped");
+		assertThat(fragments(result)).isEqualTo(FRAGMENTS);
 	}
 
 	@Test
@@ -80,6 +84,24 @@ class ScheduleControllerTests extends ControllerTestSupport {
 
 		verify(fileUpdateService).postSchedule(schedule, List.of(new BigDecimal("1200.00"), new BigDecimal("15.5")));
 		assertThat(trigger(result)).contains("Schedule Rent Posted");
+		assertThat(fragments(result)).isEqualTo(FRAGMENTS);
+	}
+
+	@Test
+	void postUnknownScheduleReportsError() throws Exception {
+		when(modelBuilderService.getSchedule("Nope")).thenReturn(Optional.empty());
+
+		MvcResult result = mvc.perform(htmxPost("/schedule/post")
+						.param("scheduleDescription", "Nope")
+						.param("amounts", "1200.00"))
+				.andExpect(status().isOk())
+				.andReturn();
+
+		verify(fileUpdateService, never()).postSchedule(any(), anyList());
+		assertThat(trigger(result))
+				.contains("error")
+				.contains("Schedule Nope Not Found")
+				.doesNotContain("Posted");
 		assertThat(fragments(result)).isEqualTo(FRAGMENTS);
 	}
 
