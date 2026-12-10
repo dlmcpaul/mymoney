@@ -155,14 +155,17 @@ public class FileUpdateService {
 					log.info("  {} {}", newLedgerEntry.getLastPosting().getAccount(), newLedgerEntry.getLastPosting().getAmount());
 				});
 
-				if (schedule.isValid() && newLedgerEntry.isBalanced()) {
+				if (!schedule.isValid()) {
+					log.error("Schedule is not valid");
+					throw new ValidationException("Schedule is not valid");
+				} else if (!newLedgerEntry.isBalanced()) {
+					log.error("Posting amounts do not balance");
+					throw new ValidationException("Posting amounts do not balance");
+				} else {
 					// This probably needs some transaction handling
 					schedulesServices.scheduleRollForward(schedule);
 					ledgerServices.addLedgerEntryAndSave(newLedgerEntry);
 					schedulesServices.saveSchedules();
-				} else {
-					log.error("Schedule did not validate");
-					throw new ValidationException("Schedule did not validate " + schedule.isValid());
 				}
 			}
 		}
