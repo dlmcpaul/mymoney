@@ -17,10 +17,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -134,10 +131,14 @@ public class SchedulesServices {
 	}
 
 	public void reloadSchedules() throws IOException {
-		if (schedulesFileName.startsWith(CLASSPATH_URL_PREFIX)) {
-			this.loadSchedulesFromClassPath(schedulesFileName);
+		if (schedulesFileName != null) {
+			if (schedulesFileName.startsWith(CLASSPATH_URL_PREFIX)) {
+				this.loadSchedulesFromClassPath(schedulesFileName);
+			} else {
+				this.loadSchedulesFromArgs(schedulesFileName);
+			}
 		} else {
-			this.loadSchedulesFromArgs(schedulesFileName);
+			scheduledTransactions = new ArrayList<>();
 		}
 	}
 }

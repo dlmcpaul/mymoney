@@ -53,7 +53,7 @@ public class PriceHistoryServices {
 		return investmentHistory.getPreviousInvestmentValue(code, asAt);
 	}
 
-	public void startUp(@NonNull String historyType, @NotNull String historyFileName) {
+	public void startUp(String historyType, String historyFileName) {
 		this.historyType = historyType;
 		this.historyFileName = historyFileName;
 
@@ -71,26 +71,33 @@ public class PriceHistoryServices {
 	}
 
 	public void reloadCommodities() throws IOException {
-		loadSuccess = false;
+		if (historyFileName != null) {
+			loadSuccess = false;
 
-		switch (historyType) {
-			case DEMO_HISTORY_FILE -> {
-				// Don't reload test data
-				if (investmentHistory == null || investmentHistory.commodityMap().isEmpty()) {
-					loadCommoditiesFromArgs();
-				}
-			}
-			case LEDGER_HISTORY_FILE -> loadCommoditiesFromArgs();
-			case QUICKEN_HISTORY_FILE -> loadCommoditiesFromQuickenFile();
-			default -> throw new IllegalStateException("Unexpected value: " + historyType);
-		}
-		if (loadSuccess) {
 			switch (historyType) {
-				case DEMO_HISTORY_FILE -> log.info("Successfully loaded {} Commodities from TEST file {}", investmentHistory.commodityMap().size(), historyFileName);
-				case QUICKEN_HISTORY_FILE -> log.info("Successfully loaded {} Commodities from Quicken file {}", investmentHistory.commodityMap().size(), historyFileName);
-				case LEDGER_HISTORY_FILE -> log.info("Successfully loaded {} Commodities from PTA file {}", investmentHistory.commodityMap().size(), historyFileName);
+				case DEMO_HISTORY_FILE -> {
+					// Don't reload test data
+					if (investmentHistory == null || investmentHistory.commodityMap().isEmpty()) {
+						loadCommoditiesFromArgs();
+					}
+				}
+				case LEDGER_HISTORY_FILE -> loadCommoditiesFromArgs();
+				case QUICKEN_HISTORY_FILE -> loadCommoditiesFromQuickenFile();
 				default -> throw new IllegalStateException("Unexpected value: " + historyType);
 			}
+			if (loadSuccess) {
+				switch (historyType) {
+					case DEMO_HISTORY_FILE ->
+							log.info("Successfully loaded {} Commodities from TEST file {}", investmentHistory.commodityMap().size(), historyFileName);
+					case QUICKEN_HISTORY_FILE ->
+							log.info("Successfully loaded {} Commodities from Quicken file {}", investmentHistory.commodityMap().size(), historyFileName);
+					case LEDGER_HISTORY_FILE ->
+							log.info("Successfully loaded {} Commodities from PTA file {}", investmentHistory.commodityMap().size(), historyFileName);
+					default -> throw new IllegalStateException("Unexpected value: " + historyType);
+				}
+			}
+		} else {
+			investmentHistory = new InvestmentHistory(new HashMap<>());
 		}
 	}
 

@@ -21,7 +21,7 @@ public record InvestmentHistory(Map<String, SortedSet<InvestmentHistoryEntry>> c
 					.map(InvestmentHistoryEntry::value)
 					.orElse(Money.ZERO);
 		}
-		log.error("commodityCode {} not found", commodityCode);
+		log.error("commodityCode {} not found as at {}", commodityCode, asAt);
 		return Money.ZERO;
 	}
 
@@ -38,7 +38,7 @@ public record InvestmentHistory(Map<String, SortedSet<InvestmentHistoryEntry>> c
 			}
 			return list.get(1).value();
 		}
-		log.error("commodityCode {} not found", commodityCode);
+		log.error("commodityCode {} not found as at {}", commodityCode, asAt);
 		return Money.ZERO;
 	}
 }

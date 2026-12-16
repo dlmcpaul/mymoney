@@ -29,40 +29,42 @@ public class StartupServices implements ApplicationRunner {
 	@Override
 	public void run(@NonNull ApplicationArguments args) throws Exception {
 		String ledgerFileName;
+		boolean demoMode = false;
 		if (args.containsOption("ledger")) {
 			ledgerFileName = Objects.requireNonNull(args.getOptionValues("ledger")).getFirst();
 		} else {
 			ledgerFileName = Objects.requireNonNullElse(fileConfigurationProperties.getLedger(), CLASSPATH_URL_PREFIX + "test.ledger");
+			demoMode = true;
 		}
 
-		String schedulesFileName;
-		if (args.containsOption("schedules")) {
-			schedulesFileName = Objects.requireNonNull(args.getOptionValues("schedules")).getFirst();
+		String schedulesFileName = null;
+		String commodityOption = null;
+		String commodityFileName = null;
+
+		if (demoMode) {
+			schedulesFileName = CLASSPATH_URL_PREFIX + "test-schedules.ledger";
+			commodityOption = DEMO_HISTORY_FILE;
+			commodityFileName = CLASSPATH_URL_PREFIX + "test.commodities";
 		} else {
-			schedulesFileName = Objects.requireNonNullElse(fileConfigurationProperties.getSchedules(), CLASSPATH_URL_PREFIX + "test-schedules.ledger");
-		}
-
-		String commodityOption;
-		String commodityFileName;
-
-		if (args.containsOption(LEDGER_HISTORY_FILE) || args.containsOption(QUICKEN_HISTORY_FILE)) {
-			if (args.containsOption(LEDGER_HISTORY_FILE)) {
-				commodityOption = LEDGER_HISTORY_FILE;
-				commodityFileName = Objects.requireNonNull(args.getOptionValues(LEDGER_HISTORY_FILE)).getFirst();
-			} else if (args.containsOption(QUICKEN_HISTORY_FILE)) {
-				commodityOption = QUICKEN_HISTORY_FILE;
-				commodityFileName = Objects.requireNonNull(args.getOptionValues(QUICKEN_HISTORY_FILE)).getFirst();
+			if (args.containsOption("schedules")) {
+				schedulesFileName = Objects.requireNonNull(args.getOptionValues("schedules")).getFirst();
 			} else {
-				commodityOption = DEMO_HISTORY_FILE;
-				commodityFileName = "classpath:test.commodities";
+				schedulesFileName = fileConfigurationProperties.getSchedules();
 			}
-		} else {
-			if (fileConfigurationProperties.getPriceHistory() == null) {
-				commodityOption = DEMO_HISTORY_FILE;
-				commodityFileName = "classpath:test.commodities";
+
+			if (args.containsOption(LEDGER_HISTORY_FILE) || args.containsOption(QUICKEN_HISTORY_FILE)) {
+				if (args.containsOption(LEDGER_HISTORY_FILE)) {
+					commodityOption = LEDGER_HISTORY_FILE;
+					commodityFileName = Objects.requireNonNull(args.getOptionValues(LEDGER_HISTORY_FILE)).getFirst();
+				} else if (args.containsOption(QUICKEN_HISTORY_FILE)) {
+					commodityOption = QUICKEN_HISTORY_FILE;
+					commodityFileName = Objects.requireNonNull(args.getOptionValues(QUICKEN_HISTORY_FILE)).getFirst();
+				}
 			} else {
-				commodityOption = LEDGER_HISTORY_FILE;
-				commodityFileName = fileConfigurationProperties.getPriceHistory();
+				if (fileConfigurationProperties.getPriceHistory() != null) {
+					commodityOption = LEDGER_HISTORY_FILE;
+					commodityFileName = fileConfigurationProperties.getPriceHistory();
+				}
 			}
 		}
 
@@ -73,7 +75,7 @@ public class StartupServices implements ApplicationRunner {
 	}
 
 	public void loadFiles() throws IOException {
-		log.info("Loading files");
+		log.info("Loading data files");
 		schedulesServices.reloadSchedules();
 		ledgerServices.reloadLedger();
 		this.loadCommodities();

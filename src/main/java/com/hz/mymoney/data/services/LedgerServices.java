@@ -221,13 +221,16 @@ public class LedgerServices {
 	}
 
 	public void reloadLedger() throws IOException {
-		if (ledgerFileName.startsWith(CLASSPATH_URL_PREFIX)) {
-			this.loadLedgerFromClassPath(ledgerFileName);
-		} else {
-			this.loadLedgerFromArgs(ledgerFileName);
+		if (ledgerFileName != null) {
+			if (ledgerFileName.startsWith(CLASSPATH_URL_PREFIX)) {
+				this.loadLedgerFromClassPath(ledgerFileName);
+				log.info("Building Demo Chart of Accounts");
+			} else {
+				this.loadLedgerFromArgs(ledgerFileName);
+				log.info("Building Chart of Accounts");
+			}
+			makeChartOfAccounts(ledger);
 		}
-		log.info("Building Chart of Accounts");
-		makeChartOfAccounts(ledger);
 	}
 
 	public void addLedgerEntryAndSave(LedgerEntry entry) {
