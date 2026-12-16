@@ -158,7 +158,7 @@ public class FileUpdateService {
 				if (!schedule.isValid()) {
 					log.error("Schedule is not valid");
 					throw new ValidationException("Schedule is not valid");
-				} else if (!newLedgerEntry.isBalanced()) {
+				} else if (newLedgerEntry.isBalanced() == false) {
 					log.error("Posting amounts do not balance");
 					throw new ValidationException("Posting amounts do not balance");
 				} else {
@@ -176,6 +176,6 @@ public class FileUpdateService {
 	}
 
 	public void reloadCommodities() throws IOException {
-		sharePriceServices.reloadCommodities();
+		startupServices.loadCommodities();
 	}
 }
