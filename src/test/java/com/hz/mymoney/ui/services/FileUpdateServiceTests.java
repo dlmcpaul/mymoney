@@ -31,7 +31,6 @@ import java.util.List;
 import static com.hz.mymoney.configuration.AccountConstants.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -349,17 +348,16 @@ class FileUpdateServiceTests {
 	}
 
 	@Test
-	void reloadCommoditiesDelegatesToPriceHistoryServices() throws IOException {
+	void reloadCommoditiesDelegatesToStartupServices() throws IOException {
 		service.reloadCommodities();
 
-		verify(sharePriceServices).reloadCommodities();
+		verify(startupServices).loadCommodities();
 	}
 
 	@Test
 	void reloadCommoditiesPropagatesIOException() throws IOException {
-		doThrow(new IOException("bad file")).when(sharePriceServices).reloadCommodities();
+		doThrow(new IOException("bad file")).when(startupServices).loadCommodities();
 
 		assertThrows(IOException.class, () -> service.reloadCommodities());
-		verifyNoInteractions(startupServices);
 	}
 }
