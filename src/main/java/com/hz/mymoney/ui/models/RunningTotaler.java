@@ -4,6 +4,8 @@ import com.hz.mymoney.data.models.Money;
 
 import java.util.List;
 
+import static com.hz.mymoney.configuration.AccountConstants.INCOME_PREFIX;
+
 public class RunningTotaler {
 	Money runningTotal;
 	String accountName;
@@ -23,7 +25,7 @@ public class RunningTotaler {
 			runningTotal = runningTotal.add(transactions.get(index-1).amount());
 		}
 
-		if (accountName.startsWith("Income:")) {
+		if (accountName.startsWith(INCOME_PREFIX)) {
 			return runningTotal.abs();
 		}
 
