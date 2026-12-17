@@ -257,10 +257,32 @@ class ReportModelBuilderServiceTests {
 	}
 
 	@Test
-	void paygMatchesAnyAccountStartingWithThePaygName() {
+	void paygIgnoresAccountsThatOnlyStartWithThePaygName() {
 		post(PAYG_DEDUCTIONS + "i", "25", FY_START.plusMonths(4));
 
-		assertMoney("25", taxYear().getPAYGPaidAmount());
+		assertMoney("0", taxYear().getPAYGPaidAmount());
+	}
+
+	@Test
+	void paygIgnoresSubAccountsOfThePaygAccount() {
+		post(PAYG_DEDUCTIONS + ":Other", "25", FY_START.plusMonths(4));
+
+		assertMoney("0", taxYear().getPAYGPaidAmount());
+	}
+
+	@Test
+	void paygNameMatchIsCaseSensitive() {
+		post(PAYG_DEDUCTIONS.toLowerCase(), "25", FY_START.plusMonths(4));
+
+		assertMoney("0", taxYear().getPAYGPaidAmount());
+	}
+
+	@Test
+	void paygCountsOnlyTheExactAccountWhenSimilarAccountsExist() {
+		post(PAYG_DEDUCTIONS, "100", FY_START.plusMonths(4));
+		post(PAYG_DEDUCTIONS + "i", "25", FY_START.plusMonths(4));
+
+		assertMoney("100", taxYear().getPAYGPaidAmount());
 	}
 
 	// --- mapMovementsToTransactions ---

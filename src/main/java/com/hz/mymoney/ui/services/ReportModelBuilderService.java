@@ -55,7 +55,7 @@ public class ReportModelBuilderService {
 		LocalDate paygStartDate = financialYearStartDate.plusMonths(3);
 		LocalDate paygEndDate = financialYearEndDate.plusMonths(3);
 
-		List<Transaction> paygTransactions = coa.getAccountsOfType(PAYG_DEDUCTIONS, false).stream()
+		List<Transaction> paygTransactions = coa.findAccount(PAYG_DEDUCTIONS).stream()
 				.filter(account -> account.hasMovementBetween(paygStartDate, paygEndDate))
 				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(paygStartDate, paygEndDate), account.getName(), account.isShareAccount()))
 				.flatMap(List::stream)
