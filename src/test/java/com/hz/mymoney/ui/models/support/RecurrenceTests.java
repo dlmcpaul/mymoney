@@ -17,7 +17,11 @@ class RecurrenceTests {
 			"d, Day",
 			"w, Week",
 			"m, Month",
-			"y, Year"
+			"y, Year",
+			"D, Day",
+			"W, Week",
+			"M, Month",
+			"Y, Year"
 	})
 	void countOfOneUsesSingularUnitWithoutNumber(String code, String expected) {
 		assertEquals(expected, Recurrence.makeRecurrence(1, code));
@@ -35,23 +39,23 @@ class RecurrenceTests {
 	}
 
 	@Test
-	void zeroCountIsTreatedAsPlural() {
-		assertEquals("0 Months", Recurrence.makeRecurrence(0, "m"));
+	void zeroCountReturnsUnknown() {
+		assertEquals("Unknown", Recurrence.makeRecurrence(0, "m"));
 	}
 
 	@Test
-	void negativeCountIsTreatedAsPlural() {
-		assertEquals("-1 Weeks", Recurrence.makeRecurrence(-1, "w"));
+	void negativeCountReturnsUnknown() {
+		assertEquals("Unknown", Recurrence.makeRecurrence(-1, "w"));
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"x", "M", "D", "", "months"})
+	@ValueSource(strings = {"x", "", "months"})
 	void unknownCodeThrowsForSingular(String code) {
 		assertThrows(NoSuchElementException.class, () -> Recurrence.makeRecurrence(1, code));
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"x", "M", "D", "", "months"})
+	@ValueSource(strings = {"x", "", "months"})
 	void unknownCodeThrowsForPlural(String code) {
 		assertThrows(NoSuchElementException.class, () -> Recurrence.makeRecurrence(2, code));
 	}
