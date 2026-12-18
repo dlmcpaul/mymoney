@@ -55,7 +55,8 @@ public class Account implements Comparable<Account> {
 
 	public void addMovement(Movement movement) {
 		this.movements.add(movement);
-		this.cachedAmount = addMovementAmount(movement);
+		// A share movement may land before an existing split, so the share count has to be replayed in date order
+		this.cachedAmount = isShareAccount ? calculateTotalAmount() : cachedAmount.add(movement.amount());
 	}
 
 	public void addMovements(List<Movement> movements) {
@@ -70,16 +71,21 @@ public class Account implements Comparable<Account> {
 				.code();
 	}
 
+	// PriorityQueue iteration is heap order, not date order, so anything order-sensitive must go through here
+	private List<Movement> movementsInDateOrder() {
+		return movements.stream().sorted().toList();
+	}
+
 	public List<Movement> getMovementsAsList() {
-		return movements.stream().toList();
+		return movementsInDateOrder();
 	}
 
 	public Movement getFirstMovement() {
-		return movements.stream().findFirst().orElse(null);
+		return movements.peek();
 	}
 
 	public Movement getLastMovement() {
-		return movements.stream().toList().getLast();
+		return movementsInDateOrder().getLast();
 	}
 
 	public boolean hasMovements() {
@@ -90,22 +96,12 @@ public class Account implements Comparable<Account> {
 		return cachedAmount;
 	}
 
-	private Money addMovementAmount(Movement movement) {
-		if (isShareAccount) {
-			if (movement.split()) {
-				return movement.amount().setScale(2, RoundingMode.HALF_UP);
-			}
-			return cachedAmount.add(movement.amount()).setScale(2, RoundingMode.HALF_UP);
-		}
-		return cachedAmount.add(movement.amount());
-	}
-
 	// Used to get share counts not share value/balance
 	private @NonNull Money calculateTotalAmount() {
 		if (isShareAccount) {
 			// Share accounts can have splits that make summing tricky.  Each split resets the sum
 			Money sum = Money.ZERO;
-			for (Movement movement : movements) {
+			for (Movement movement : movementsInDateOrder()) {
 				sum = movement.split() ? movement.amount() : sum.add(movement.amount());
 			}
 			return sum.setScale(2, RoundingMode.HALF_UP);
@@ -118,7 +114,7 @@ public class Account implements Comparable<Account> {
 		if (isShareAccount) {
 			// Share accounts can have splits that make summing tricky.  Each split resets the sum
 			Money sum = Money.ZERO;
-			for (Movement movement : movements) {
+			for (Movement movement : movementsInDateOrder()) {
 				if (movement.isBeforeOrEqual(endDate)) {
 					sum = movement.split() ? movement.getValue(investmenthistory.getInvestmentValue(getCode(), endDate)) : sum.add(movement.getValue(investmenthistory.getInvestmentValue(getCode(), endDate)));
 				}
