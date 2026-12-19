@@ -1,6 +1,7 @@
 package com.hz.mymoney.ui.models;
 
 import com.hz.mymoney.data.models.Money;
+import com.hz.mymoney.data.models.coa.AccountName;
 
 import java.util.List;
 
@@ -8,14 +9,14 @@ import static com.hz.mymoney.configuration.AccountConstants.INCOME_PREFIX;
 
 public class RunningTotaler {
 	Money runningTotal;
-	String accountName;
+	AccountName accountName;
 
 	public RunningTotaler() {
-		this.accountName = "";
+		this.accountName = new AccountName("");
 	}
 
 	public RunningTotaler(String accountName) {
-		this.accountName = accountName;
+		this.accountName = new AccountName(accountName);
 	}
 
 	public Money calculateTotal(int index, List<Transaction> transactions) {

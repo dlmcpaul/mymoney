@@ -69,10 +69,10 @@ class RunningTotalerTests {
 	}
 
 	@Test
-	void incomePrefixMatchIsCaseSensitiveAndNeedsTheColon() {
+	void incomePrefixMustMatchNeedsTheColonAndIsAbs() {
 		List<Transaction> transactions = List.of(tx("-10"));
 
-		assertMoney("-10", new RunningTotaler("income:Salary").calculateTotal(1, transactions));
+		assertMoney("10", new RunningTotaler("income:Salary").calculateTotal(1, transactions));
 		assertMoney("-10", new RunningTotaler("Income").calculateTotal(1, transactions));
 		assertMoney("-10", new RunningTotaler("IncomeTax:Refund").calculateTotal(1, transactions));
 	}
