@@ -5,7 +5,6 @@ import com.hz.mymoney.data.models.coa.InvestmentHistory;
 import com.hz.mymoney.data.models.coa.InvestmentHistoryEntry;
 import com.hz.mymoney.data.utilities.DateParser;
 import com.hz.mymoney.data.utilities.MoneyParser;
-import com.hz.mymoney.exceptions.FileLoadFailedException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -14,8 +13,12 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Service;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -33,7 +36,6 @@ public class PriceHistoryServices {
 
 	private static final Pattern whitespace = Pattern.compile("\\s+");
 	private static final Pattern single_space = Pattern.compile("\\s");
-	private static final Pattern comma_delimited = Pattern.compile(", ");
 
 	private String historyType;
 	private String historyFileName;
@@ -62,7 +64,9 @@ public class PriceHistoryServices {
 
 	// For when Journals contain Price History entries
 	public void updateFromJournal(String line) {
-		parseLine(investmentHistory.commodityMap(), line);
+		if (!parseLedgerLine(investmentHistory.commodityMap(), line)) {
+			log.warn("Ignoring invalid price line in journal: '{}'", line);
+		}
 	}
 
 	// To include BUY/SELL entries from the journal
@@ -85,6 +89,9 @@ public class PriceHistoryServices {
 				case QUICKEN_HISTORY_FILE -> loadCommoditiesFromQuickenFile();
 				default -> throw new IllegalStateException("Unexpected value: " + historyType);
 			}
+			if (investmentHistory == null) {
+				investmentHistory = new InvestmentHistory(new HashMap<>());
+			}
 			if (loadSuccess) {
 				switch (historyType) {
 					case DEMO_HISTORY_FILE ->
@@ -101,85 +108,113 @@ public class PriceHistoryServices {
 		}
 	}
 
+	@FunctionalInterface
+	private interface LineParser {
+		// Returns false when the line looks like a price entry but can't be parsed
+		boolean parse(Map<String, SortedSet<InvestmentHistoryEntry>> entries, String line);
+	}
+
 	// Exported Quicken commodities file format
 	// Basic CSV with format of Code, Value, date (dd/MM/yy)
 	// VDHG, 74, 16/4/26
-	private void loadCommoditiesFromQuickenFile() throws IOException {
-		Path path = Path.of(historyFileName);
-
-		if (Files.isReadable(path)) {
-			if (lastModified == null || lastModified.compareTo(Files.getLastModifiedTime(path)) != 0) {
-				lastModified = Files.getLastModifiedTime(path);
-				Map<String, SortedSet<InvestmentHistoryEntry>> entries = new HashMap<>();
-				investmentHistory = new InvestmentHistory(entries);
-				try {
-					try (final InputStream ledgerImportStream = Files.newInputStream(path)) {
-						BufferedReader reader = new BufferedReader(new InputStreamReader(ledgerImportStream));
-						String line = reader.readLine();
-						while (line != null) {
-							List<String> tokens = Arrays.stream(comma_delimited.split(line)).toList();
-							addEntry(entries, tokens.get(0), DateParser.parseQuickenDate(tokens.get(2)), parseBigDecimal(tokens.get(1)));
-
-							line = reader.readLine();
-						}
-					}
-					loadSuccess = true;
-				} catch (RuntimeException e) {
-					log.error(e.getMessage(), e);
-				}
-			}
-		} else {
-			log.error("Unable to load Quicken Commodities from file {}", historyFileName);
-			throw new FileLoadFailedException("Unable to load Quicken Commodities from " + historyFileName);
-		}
+	private void loadCommoditiesFromQuickenFile() {
+		loadFromFile("Quicken", this::parseQuickenLine);
 	}
 
 	// Ledger Commodities file format
-	private void loadCommoditiesFromArgs() throws IOException {
-		Map<String, SortedSet<InvestmentHistoryEntry>> entries = new HashMap<>();
+	private void loadCommoditiesFromArgs() {
+		if (historyFileName.startsWith("classpath:")) {
+			try (InputStream inputStream = resourceLoader.getResource(historyFileName).getInputStream()) {
+				investmentHistory = new InvestmentHistory(readEntries(inputStream, this::parseLedgerLine));
+				loadSuccess = true;
+			} catch (IOException e) {
+				log.error("Unable to load Commodities from {}", historyFileName, e);
+			}
+		} else {
+			loadFromFile("PTA", this::parseLedgerLine);
+		}
+	}
+
+	// On any failure the previously loaded history is kept, and the file is retried on the next reload
+	private void loadFromFile(String fileKind, LineParser parser) {
+		Path path = Path.of(historyFileName);
+		if (!Files.isReadable(path)) {
+			log.error("Unable to load {} Commodities from file {}", fileKind, historyFileName);
+			return;
+		}
 		try {
-			if (historyFileName.startsWith("classpath:")) {
-				investmentHistory = new InvestmentHistory(entries);
-				loadCommodities(resourceLoader.getResource(historyFileName).getInputStream(), entries);
-			} else {
-				Path path = Path.of(historyFileName);
-
-				if (Files.isReadable(path)) {
-					if (lastModified == null || lastModified.compareTo(Files.getLastModifiedTime(path)) != 0) {
-						lastModified = Files.getLastModifiedTime(path);
-
-						investmentHistory = new InvestmentHistory(entries);
-						loadCommodities(Files.newInputStream(path), entries);
-					}
-				} else {
-					throw new FileLoadFailedException("Unable to load Commodities from " + historyFileName);
-				}
+			FileTime modified = Files.getLastModifiedTime(path);
+			if (lastModified != null && lastModified.compareTo(modified) == 0) {
+				return;
 			}
-		} catch (FileLoadFailedException e) {
-			log.error(e.getMessage(), e);
+			try (InputStream inputStream = Files.newInputStream(path)) {
+				investmentHistory = new InvestmentHistory(readEntries(inputStream, parser));
+			}
+			lastModified = modified;
+			loadSuccess = true;
+		} catch (IOException e) {
+			log.error("Unable to load {} Commodities from file {}", fileKind, historyFileName, e);
 		}
 	}
 
-	private void loadCommodities(InputStream inputStream, Map<String, SortedSet<InvestmentHistoryEntry>> entries) {
-		String line = "";
-		try (final BufferedInputStream ledgerImportStream = new BufferedInputStream(inputStream)) {
-			BufferedReader reader = new BufferedReader(new InputStreamReader(ledgerImportStream));
-			while ((line = reader.readLine()) != null) {
-				parseLine(entries, line);
+	private Map<String, SortedSet<InvestmentHistoryEntry>> readEntries(InputStream inputStream, LineParser parser) throws IOException {
+		Map<String, SortedSet<InvestmentHistoryEntry>> entries = new HashMap<>();
+		BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
+		int lineNumber = 0;
+		int skipped = 0;
+		String line;
+		while ((line = reader.readLine()) != null) {
+			lineNumber++;
+			if (!parser.parse(entries, line)) {
+				skipped++;
+				log.warn("Skipping invalid price on line {} of {}: '{}'", lineNumber, historyFileName, line);
 			}
-		} catch (RuntimeException | IOException e) {
-			log.error(e.getMessage(), e);
-			throw new FileLoadFailedException("Failed to parse line '" + line + "'");
 		}
-		loadSuccess = true;
+		if (skipped > 0) {
+			log.warn("Skipped {} invalid price lines in {}", skipped, historyFileName);
+		}
+		return entries;
 	}
 
-	private void parseLine(Map<String, SortedSet<InvestmentHistoryEntry>> entries, String line) {
-		// Parse as P 2025-01-01 NSC 150,25 USD
-		// P date commodity value currency
-		if (line.startsWith("P")) {
-			String[] tokens = line.split(" ");
+	// Parse as P 2025-01-01 NSC 150.25 USD
+	// P date commodity value currency
+	private boolean parseLedgerLine(Map<String, SortedSet<InvestmentHistoryEntry>> entries, String line) {
+		String[] tokens = whitespace.split(line);
+		if (!tokens[0].equals("P")) {
+			return true;
+		}
+		if (tokens.length < 4) {
+			return false;
+		}
+		try {
 			addEntry(entries, tokens[2], DateParser.parseDate(tokens[1]), parseBigDecimal(tokens[3]));
+			return true;
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
+	// The code is before the first comma and the date after the last, so values like $1,234.50 keep their comma
+	private boolean parseQuickenLine(Map<String, SortedSet<InvestmentHistoryEntry>> entries, String line) {
+		if (line.isBlank()) {
+			return true;
+		}
+		int firstComma = line.indexOf(',');
+		int lastComma = line.lastIndexOf(',');
+		if (firstComma < 0 || firstComma == lastComma) {
+			return false;
+		}
+		String code = line.substring(0, firstComma).strip();
+		String value = line.substring(firstComma + 1, lastComma).strip();
+		String date = line.substring(lastComma + 1).strip();
+		if (code.isEmpty() || value.isEmpty()) {
+			return false;
+		}
+		try {
+			addEntry(entries, code, DateParser.parseQuickenDate(date), parseBigDecimal(value));
+			return true;
+		} catch (RuntimeException e) {
+			return false;
 		}
 	}
 
