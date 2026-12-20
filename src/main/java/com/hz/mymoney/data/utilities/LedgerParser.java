@@ -29,12 +29,14 @@ import static java.nio.file.Files.newBufferedReader;
 @Log4j2
 public class LedgerParser {
 
-	private static final Pattern INDENTED = Pattern.compile("^(\\t| {2,})+");
+	private static final Pattern INDENTED = Pattern.compile("^[ \\t]+\\S");
 	private static final Pattern ONE_OR_MORE_SPACES = Pattern.compile("(\\s+)");
 	private static final Pattern STANDARD_SEPARATOR = Pattern.compile("(\\t| {2,})+");
 	private static final Pattern STANDARD_DIRECTIVE = Pattern.compile("^(account|alias|apply|assert|bucket|capture|check|comment|commodity|define|end comment|expr|fixed|include|payee|tag|test|year|i|o|b|h)\\s.*");
-	private static final Pattern BEANCOUNT_DIRECTIVE = Pattern.compile("^(\\d{4}[/-]\\d{1,2}[/-]\\d{1,2})\\s(open|close).*");
-	private static final Pattern LINE_STARTS_WITH_DATE = Pattern.compile("^(\\d{4}[/-]\\d{1,2}[/-]\\d{1,2})\\s.*");
+	// Beancount directives name an account straight after the keyword, e.g. "2024-01-01 open Assets:Cash"; descriptions like "opening balance" do not
+	private static final Pattern BEANCOUNT_DIRECTIVE = Pattern.compile("^(\\d{4}[/-]\\d{1,2}[/-]\\d{1,2})\\s+(open|close)\\s+[^\\s:]+:\\S*.*");
+	private static final Pattern LINE_STARTS_WITH_DATE = Pattern.compile("^(\\d{4}[/-]\\d{1,2}[/-]\\d{1,2})(\\s.*)?$");
+	private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 	private static final Pattern PRICE_LINE = Pattern.compile("^P\\s\\d{4}[/-]\\d{1,2}[/-]\\d{1,2}\\s.*");
 
 	public enum LedgerEntryState {
@@ -86,12 +88,13 @@ public class LedgerParser {
 	}
 
 	private void readLedgerEntries(Ledger ledger, BufferedReader br) throws IOException {
-		String line = "";
+		String line;
 		int lineNo = 0;
-		try {
-			LedgerEntry ledgerEntry = null;
-			while ((line = br.readLine()) != null) {
-				lineNo++;
+		currentState = LedgerEntryState.UNKNOWN;
+		LedgerEntry ledgerEntry = null;
+		while ((line = br.readLine()) != null) {
+			lineNo++;
+			try {
 				switch (scanLine(line, ledgerEntry)) {
 					case LEDGER_START_ENTRY -> {
 						addLedgerEntry(ledger, ledgerEntry);
@@ -115,11 +118,18 @@ public class LedgerParser {
 					}
 					case BLOCK_COMMENT_END -> ledger.add(new RawEntry(line));
 				}
+			} catch (RuntimeException e) {
+				// Drop the entry this line belongs to, keep the line, and carry on with the rest of the file
+				log.error("Error parsing line {} [{}], skipping its entry: {}", lineNo, line, e.getMessage());
+				ledger.addErrorCount();
+				ledgerEntry = null;
+				ledger.add(new RawEntry(line));
 			}
-			addLedgerEntry(ledger, ledgerEntry);
-		} catch (UnexpectedDataException e) {
-			log.error("Error Parsing Line No {} text was [{}]\n{}", lineNo, line, e);
-			throw e;
+		}
+		addLedgerEntry(ledger, ledgerEntry);
+		if (currentState == LedgerEntryState.BLOCK_COMMENT_START) {
+			log.warn("Block comment in {} is never closed with 'end comment'", ledger.getLedgerFileName());
+			currentState = LedgerEntryState.UNKNOWN;
 		}
 	}
 
@@ -153,8 +163,9 @@ public class LedgerParser {
 	}
 
 	public LedgerEntry newLedgerEntry(String line) {
-		LocalDate date = DateParser.parseDate(line.substring(0, line.indexOf(' ')));  // Everything up to first space should be a date
-		String remaining = line.substring(line.indexOf(' ')).trim();
+		String[] dateAndRest = WHITESPACE.split(line.trim(), 2);
+		LocalDate date = DateParser.parseDate(dateAndRest[0]);
+		String remaining = dateAndRest.length > 1 ? dateAndRest[1].trim() : "";
 		String status = null;
 		String description;
 		String note = null;
@@ -226,12 +237,7 @@ public class LedgerParser {
 			}
 		} else {
 			String misformed = lineWithoutNote.trim().substring(account.length()+1).trim();
-			List<String> tokens = Arrays.stream(ONE_OR_MORE_SPACES.split(misformed))
-					.map(String::trim)
-					.filter(s -> s.isEmpty() == false)
-					.filter(s -> s.equals(Money.DOLLAR_SYMBOL) == false)
-					.filter(s -> s.equals(Money.EURO_SYMBOL) == false)
-					.toList();
+			List<String> tokens = joinCurrencySymbols(ONE_OR_MORE_SPACES.split(misformed));
 			amount = tokens.getFirst();
 			code = tokens.get(1);
 			if (tokens.size() == 2) {
@@ -368,14 +374,26 @@ public class LedgerParser {
 		line = line.trim();
 
 		// split into entries with tab or 2+ spaces as delimiter
-		// remove any empty tokens
-		// remove any MONEY_SYMBOL tokens
-		return Arrays.stream(STANDARD_SEPARATOR.split(line))
-				.map(String::trim)
-				.filter(s -> s.isEmpty() == false)
-				.filter(s -> s.equals(Money.DOLLAR_SYMBOL) == false)
-				.filter(s -> s.equals(Money.EURO_SYMBOL) == false)
-				.toList();
+		return joinCurrencySymbols(STANDARD_SEPARATOR.split(line));
+	}
+
+	// Removes empty tokens and attaches a standalone currency symbol to the amount after it, so "$  10" reads as "$10"
+	private List<String> joinCurrencySymbols(String[] rawTokens) {
+		List<String> tokens = new ArrayList<>();
+		String pendingSymbol = "";
+		for (String raw : rawTokens) {
+			String token = raw.trim();
+			if (token.isEmpty()) {
+				continue;
+			}
+			if (token.equals(Money.DOLLAR_SYMBOL) || token.equals(Money.EURO_SYMBOL)) {
+				pendingSymbol = token;
+				continue;
+			}
+			tokens.add(pendingSymbol + token);
+			pendingSymbol = "";
+		}
+		return tokens;
 	}
 
 	private int countTokens(String line) {
