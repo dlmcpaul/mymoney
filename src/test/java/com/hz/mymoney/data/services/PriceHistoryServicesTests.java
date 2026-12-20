@@ -1,7 +1,6 @@
 package com.hz.mymoney.data.services;
 
 import com.hz.mymoney.data.models.Money;
-import com.hz.mymoney.exceptions.FileLoadFailedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -145,7 +144,7 @@ class PriceHistoryServicesTests {
 	}
 
 	@Test
-	void ledgerFileWithBadLineKeepsEarlierEntriesWithoutThrowing() throws IOException {
+	void ledgerFileSkipsBadLineAndKeepsLoading() throws IOException {
 		loadLedger("""
 				P 2025-01-01 NSC 150.25 USD
 				P 2025-02-01 NSC 150,25 USD
@@ -153,9 +152,30 @@ class PriceHistoryServicesTests {
 				""");
 
 		var map = services.getInvestmentHistory().commodityMap();
+		assertEquals(2, map.size());
+		assertEquals(1, map.get("NSC").size());
+		assertAmount("74", services.getInvestmentValue("VDHG", date(2025, 3, 2)));
+	}
+
+	@Test
+	void ledgerFileSkipsIncompleteAndNonPriceLinesStartingWithP() throws IOException {
+		loadLedger("""
+				Payee Groceries
+				P 2025-01-01
+				P
+				P 2025-02-01 NSC 160.00
+				""");
+
+		var map = services.getInvestmentHistory().commodityMap();
 		assertEquals(1, map.size());
 		assertEquals(1, map.get("NSC").size());
-		assertFalse(map.containsKey("VDHG"));
+	}
+
+	@Test
+	void ledgerFileAcceptsExtraWhitespaceBetweenFields() throws IOException {
+		loadLedger("P  2025-01-01\tNSC   150.25 USD\n");
+
+		assertAmount("150.25", services.getInvestmentValue("NSC", date(2025, 1, 2)));
 	}
 
 	@Test
@@ -163,17 +183,31 @@ class PriceHistoryServicesTests {
 		loadLedger("""
 				P 2025-01-01 NSC 150.25
 				P not-a-date NSC 160.00
+				P 2025-03-01 NSC 170.00
 				""");
 
-		assertEquals(1, services.getInvestmentHistory().commodityMap().get("NSC").size());
+		assertEquals(2, services.getInvestmentHistory().commodityMap().get("NSC").size());
 	}
 
 	@Test
-	void missingLedgerFileDoesNotThrowAndLeavesHistoryUnset() throws IOException {
+	void missingLedgerFileDoesNotThrowAndGivesEmptyHistory() throws IOException {
 		services.startUp(LEDGER, tempDir.resolve("missing.ledger").toString());
 
 		assertDoesNotThrow(services::reloadCommodities);
-		assertNull(services.getInvestmentHistory());
+		assertTrue(services.getInvestmentHistory().commodityMap().isEmpty());
+		assertAmount("0", services.getInvestmentValue("NSC", date(2025, 1, 1)));
+	}
+
+	@Test
+	void ledgerFileCreatedAfterMissingIsLoadedOnNextReload() throws IOException {
+		Path path = tempDir.resolve("later.ledger");
+		services.startUp(LEDGER, path.toString());
+		services.reloadCommodities();
+
+		writeFile("later.ledger", "P 2025-01-01 NSC 150.25\n", 1_000_000L);
+		services.reloadCommodities();
+
+		assertAmount("150.25", services.getInvestmentValue("NSC", date(2025, 1, 2)));
 	}
 
 	@Test
@@ -292,22 +326,26 @@ class PriceHistoryServicesTests {
 	}
 
 	@Test
-	void missingClasspathResourceThrowsIOException() {
+	void missingClasspathResourceDoesNotThrowAndGivesEmptyHistory() {
 		services = new PriceHistoryServices(new DefaultResourceLoader());
 		services.startUp(LEDGER, "classpath:does-not-exist.ledger");
 
-		assertThrows(IOException.class, services::reloadCommodities);
+		assertDoesNotThrow(services::reloadCommodities);
+		assertTrue(services.getInvestmentHistory().commodityMap().isEmpty());
 	}
 
 	@Test
-	void classpathResourceReadErrorThrowsIOException() throws IOException {
+	void classpathResourceReadErrorKeepsPreviouslyLoadedHistory() throws IOException {
 		Resource broken = mock(Resource.class);
 		when(broken.getInputStream()).thenThrow(new IOException("boom"));
-		when(resourceLoader.getResource("classpath:prices.ledger")).thenReturn(broken);
+		when(resourceLoader.getResource("classpath:prices.ledger"))
+				.thenReturn(new ByteArrayResource("P 2025-01-01 NSC 150.25\n".getBytes(StandardCharsets.UTF_8)))
+				.thenReturn(broken);
 		services.startUp(LEDGER, "classpath:prices.ledger");
+		services.reloadCommodities();
 
-		IOException e = assertThrows(IOException.class, services::reloadCommodities);
-		assertEquals("boom", e.getMessage());
+		assertDoesNotThrow(services::reloadCommodities);
+		assertAmount("150.25", services.getInvestmentValue("NSC", date(2025, 1, 2)));
 	}
 
 	// --- Demo files ---
@@ -393,14 +431,37 @@ class PriceHistoryServicesTests {
 	}
 
 	@Test
-	void quickenFileNeedsCommaSpaceDelimiter() throws IOException {
+	void quickenFileAcceptsCommasWithoutSpaces() throws IOException {
 		loadQuicken("VDHG,74,16/4/26\n");
 
-		assertTrue(services.getInvestmentHistory().commodityMap().isEmpty());
+		assertAmount("74", services.getInvestmentValue("VDHG", date(2026, 4, 17)));
 	}
 
 	@Test
-	void quickenFileWithBadLineKeepsEarlierEntriesWithoutThrowing() throws IOException {
+	void quickenFileAcceptsThousandsSeparatorInValue() throws IOException {
+		loadQuicken("VDHG, $1,234.50, 16/4/26\n");
+
+		assertAmount("1234.50", services.getInvestmentValue("VDHG", date(2026, 4, 17)));
+	}
+
+	@Test
+	void quickenFileIgnoresBlankLinesAndSkipsIncompleteOnes() throws IOException {
+		loadQuicken("""
+				VDHG, 74, 16/4/26
+
+				NSC, 1.25
+				, 1, 16/4/26
+				AAA, 1, 16/4/26
+				""");
+
+		var map = services.getInvestmentHistory().commodityMap();
+		assertEquals(2, map.size());
+		assertTrue(map.containsKey("VDHG"));
+		assertTrue(map.containsKey("AAA"));
+	}
+
+	@Test
+	void quickenFileSkipsBadLineAndKeepsLoading() throws IOException {
 		loadQuicken("""
 				VDHG, 74, 16/4/26
 				NSC, abc, 16/4/26
@@ -408,8 +469,10 @@ class PriceHistoryServicesTests {
 				""");
 
 		var map = services.getInvestmentHistory().commodityMap();
-		assertEquals(1, map.size());
+		assertEquals(2, map.size());
 		assertTrue(map.containsKey("VDHG"));
+		assertTrue(map.containsKey("AAA"));
+		assertFalse(map.containsKey("NSC"));
 	}
 
 	@Test
@@ -420,12 +483,22 @@ class PriceHistoryServicesTests {
 	}
 
 	@Test
-	void missingQuickenFileThrows() {
-		String missing = tempDir.resolve("missing.csv").toString();
-		services.startUp(QUICKEN, missing);
+	void missingQuickenFileDoesNotThrowAndGivesEmptyHistory() {
+		services.startUp(QUICKEN, tempDir.resolve("missing.csv").toString());
 
-		FileLoadFailedException e = assertThrows(FileLoadFailedException.class, services::reloadCommodities);
-		assertEquals("Unable to load Quicken Commodities from " + missing, e.getMessage());
+		assertDoesNotThrow(services::reloadCommodities);
+		assertTrue(services.getInvestmentHistory().commodityMap().isEmpty());
+	}
+
+	@Test
+	void missingQuickenFileKeepsPreviouslyLoadedHistory() throws IOException {
+		loadQuicken("VDHG, 74, 16/4/26\n");
+		var loaded = services.getInvestmentHistory();
+
+		services.startUp(QUICKEN, tempDir.resolve("missing.csv").toString());
+		services.reloadCommodities();
+
+		assertSame(loaded, services.getInvestmentHistory());
 	}
 
 	@Test
@@ -565,10 +638,14 @@ class PriceHistoryServicesTests {
 	}
 
 	@Test
-	void journalLineStartingWithPButNotAPriceThrows() throws IOException {
+	void journalLineStartingWithPButNotAPriceIsIgnored() throws IOException {
 		loadLedger("");
 
-		assertThrows(ArrayIndexOutOfBoundsException.class, () -> services.updateFromJournal("Payee"));
+		assertDoesNotThrow(() -> services.updateFromJournal("Payee"));
+		assertDoesNotThrow(() -> services.updateFromJournal("P 2025-01-01 NSC"));
+		assertDoesNotThrow(() -> services.updateFromJournal("P 2025-01-01 NSC abc"));
+
+		assertTrue(services.getInvestmentHistory().commodityMap().isEmpty());
 	}
 
 	@Test
