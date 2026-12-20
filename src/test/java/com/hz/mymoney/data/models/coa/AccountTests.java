@@ -414,7 +414,7 @@ class AccountTests {
 		assertEquals(0, a.compareTo(sameName));
 		assertNotEquals(a, other);
 		assertTrue(a.compareTo(other) < 0);
-		assertNotEquals(a, "Assets:Bank");
+		assertNotEquals("Assets:Bank", a);
 		assertNotEquals(null, a);
 	}
 }
