@@ -74,7 +74,7 @@ public class PriceHistoryServices {
 		addEntry(investmentHistory.commodityMap(), code, effective, price);
 	}
 
-	public void reloadCommodities() throws IOException {
+	public void reloadCommodities() {
 		if (historyFileName != null) {
 			loadSuccess = false;
 
@@ -138,7 +138,7 @@ public class PriceHistoryServices {
 	// On any failure the previously loaded history is kept, and the file is retried on the next reload
 	private void loadFromFile(String fileKind, LineParser parser) {
 		Path path = Path.of(historyFileName);
-		if (!Files.isReadable(path)) {
+		if (Files.isReadable(path) == false) {
 			log.error("Unable to load {} Commodities from file {}", fileKind, historyFileName);
 			return;
 		}
@@ -165,7 +165,7 @@ public class PriceHistoryServices {
 		String line;
 		while ((line = reader.readLine()) != null) {
 			lineNumber++;
-			if (!parser.parse(entries, line)) {
+			if (parser.parse(entries, line) == false) {
 				skipped++;
 				log.warn("Skipping invalid price on line {} of {}: '{}'", lineNumber, historyFileName, line);
 			}
@@ -180,7 +180,7 @@ public class PriceHistoryServices {
 	// P date commodity value currency
 	private boolean parseLedgerLine(Map<String, SortedSet<InvestmentHistoryEntry>> entries, String line) {
 		String[] tokens = whitespace.split(line);
-		if (!tokens[0].equals("P")) {
+		if (tokens[0].equals("P") == false) {
 			return true;
 		}
 		if (tokens.length < 4) {
