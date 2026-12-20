@@ -150,15 +150,16 @@ public class LedgerServices {
 			postings.forEach(p -> coa.addPosting(p, entry.getDate(), entry.getDescription(), entry.getNonSourcePosting(p.getAccount()).getAccount(), commission));
 		} else if (postings.size() > 2) {
 			// Complex multiline posting so need to determine a primary source account (ie where the money came from (-) or goes to (+))
-			// We define the source account as the negative amounts
+			// If there is a single positive or single negative then we can use that as the primary
 			if (entry.totalNegativePostings() == 1) {
 				mapLedgerEntryToPostingsSingleNegative(coa, entry, commission);
 			} else if (entry.totalPositivePostings() == 1) {
 				mapLedgerEntryToPostingsSinglePositive(coa, entry, commission);
 			} else if (entry.canMatchPostings()) {
-				// Complex case where there are multiple sources but for now we assume it is balanced (equal + and - amounts that match)
+				// Complex case where there are multiple sources that are balanced (equal + and - amounts that match)
 				mapLedgerEntryToPostingsMatched(coa, entry, commission);
 			} else {
+				// Complex case where we are likely wrong
 				mapLedgerEntryToPostingsUnMatched(coa, entry, commission);
 			}
 		} else {

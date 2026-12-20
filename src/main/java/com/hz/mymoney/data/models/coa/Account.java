@@ -1,6 +1,5 @@
 package com.hz.mymoney.data.models.coa;
 
-import com.hz.mymoney.configuration.AccountConstants;
 import com.hz.mymoney.data.models.Money;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
@@ -18,7 +17,7 @@ import static com.hz.mymoney.configuration.AccountConstants.*;
 @Log4j2
 public class Account implements Comparable<Account> {
 	@Getter
-	private final String name;
+	private final AccountName name;
 	@Getter
 	private final boolean isShareAccount;
 	@Getter
@@ -26,21 +25,21 @@ public class Account implements Comparable<Account> {
 	private Money cachedAmount = Money.ZERO;
 
 	public Account(String name, boolean isShareAccount, Movement movement) {
-		this.name = name;
+		this.name = new AccountName(name);
 		this.isShareAccount = isShareAccount;
 		this.movements = new PriorityQueue<>(100);
 		this.addMovement(movement);
 	}
 
 	public Account(String name, boolean isShareAccount, List<Movement> movements) {
-		this.name = name;
+		this.name = new AccountName(name);
 		this.isShareAccount = isShareAccount;
 		this.movements = new PriorityQueue<>(100);
 		this.addMovements(movements);
 	}
 
 	public Account(Account account, LocalDate asAt) {
-		this.name = account.getName();
+		this.name = new AccountName(account.getName().value());
 		this.isShareAccount = account.isShareAccount();
 		this.movements = account.getMovements(asAt);
 		this.cachedAmount = calculateTotalAmount();
@@ -150,7 +149,7 @@ public class Account implements Comparable<Account> {
 		return sumBigDecimals(movements.stream()
 				.filter(movement -> movement.amount().isPositive()
 						&& (movement.sourceAccount().toLowerCase().startsWith(EQUITY_FUND_OPENING_BALANCE.toLowerCase())  // Opening balances prior to tracking
-						|| movement.sourceAccount().toLowerCase().startsWith(REINVESTMENT_INCOME.toLowerCase()) // Reinvestment schemes
+						//|| movement.sourceAccount().toLowerCase().startsWith(REINVESTMENT_INCOME.toLowerCase()) // Reinvestment schemes
 						|| movement.description().toLowerCase().startsWith(OPENING_BALANCE_DESCRIPTION.toLowerCase())))   // Opening balances after tracking (MEF)
 				.map(Movement::amount)
 				);
@@ -172,22 +171,15 @@ public class Account implements Comparable<Account> {
 	}
 
 	private boolean isManagedFund() {
-		return name.toLowerCase().startsWith(AccountConstants.FUND_ACCOUNTS.toLowerCase());
+		return name.isManagedFund();
 	}
 
 	public String getCategory() {
-		if (name.contains(":")) {
-			if (name.indexOf(":") == name.lastIndexOf(":")) {
-				return name.substring(name.lastIndexOf(":") + 1);
-			}
-			return name.split(":")[1];
-		}
-		return "";
+		return name.getCategory();
 	}
 
 	public String getSimpleName() {
-		int lastColon = name.lastIndexOf(":");
-		String simpleName = ("" + name.charAt(lastColon + 1)).toUpperCase() + name.substring(name.lastIndexOf(":") + 2);     // Uppercase first letter
+		String simpleName = name.getSimpleName();
 
 		if (isShareAccount) {
 			if (getCode().equals("CPXXMV")) {

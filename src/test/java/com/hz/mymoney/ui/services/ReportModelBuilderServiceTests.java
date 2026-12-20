@@ -271,10 +271,10 @@ class ReportModelBuilderServiceTests {
 	}
 
 	@Test
-	void paygNameMatchIsCaseSensitive() {
+	void paygNameMatchIsCaseInSensitive() {
 		post(PAYG_DEDUCTIONS.toLowerCase(), "25", FY_START.plusMonths(4));
 
-		assertMoney("0", taxYear().getPAYGPaidAmount());
+		assertMoney("25", taxYear().getPAYGPaidAmount());
 	}
 
 	@Test

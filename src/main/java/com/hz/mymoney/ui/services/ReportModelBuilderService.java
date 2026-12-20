@@ -26,26 +26,26 @@ public class ReportModelBuilderService {
 
 		List<Transaction> incomeTransactions = coa.getAccountsOfType(INCOME_PREFIX, true).stream()
 				.filter(account -> account.hasMovementBetween(financialYearStartDate, financialYearEndDate))
-				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(financialYearStartDate, financialYearEndDate), account.getName(), account.isShareAccount()))
+				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(financialYearStartDate, financialYearEndDate), account.getName().value(), account.isShareAccount()))
 				.flatMap(List::stream)
 				.toList();
 
 		List<Transaction> expenseTransactions = coa.getAccountsOfType(EXPENSES_PREFIX, true).stream()
 				.filter(account -> account.hasMovementBetween(financialYearStartDate, financialYearEndDate))
-				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(financialYearStartDate, financialYearEndDate), account.getName(), account.isShareAccount()))
+				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(financialYearStartDate, financialYearEndDate), account.getName().value(), account.isShareAccount()))
 				.flatMap(List::stream)
 				.toList();
 
 		List<Transaction> imputationTransactions = coa.getAccountsOfType(IMPUTATION_ACCOUNT, false).stream()
 				.filter(account -> account.hasMovementBetween(financialYearStartDate, financialYearEndDate))
-				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(financialYearStartDate, financialYearEndDate), account.getName(), account.isShareAccount()))
+				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(financialYearStartDate, financialYearEndDate), account.getName().value(), account.isShareAccount()))
 				.flatMap(List::stream)
 				.filter(transaction -> transaction.amount().compareTo(Money.ZERO) >= 0)
 				.toList();
 
 		List<Transaction> supercontribTransactions = coa.getAccountsOfType(SUPER_ACCOUNTS, false).stream()
 				.filter(account -> account.hasMovementBetween(financialYearStartDate, financialYearEndDate))
-				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(financialYearStartDate, financialYearEndDate), account.getName(), account.isShareAccount()))
+				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(financialYearStartDate, financialYearEndDate), account.getName().value(), account.isShareAccount()))
 				.flatMap(List::stream)
 				.filter(transaction -> transaction.amount().compareTo(Money.ZERO) >= 0)
 				.filter(transaction -> transaction.description().equalsIgnoreCase(SUPER_CONTRIBUTION_NOTE))
@@ -57,7 +57,7 @@ public class ReportModelBuilderService {
 
 		List<Transaction> paygTransactions = coa.findAccount(PAYG_DEDUCTIONS).stream()
 				.filter(account -> account.hasMovementBetween(paygStartDate, paygEndDate))
-				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(paygStartDate, paygEndDate), account.getName(), account.isShareAccount()))
+				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(paygStartDate, paygEndDate), account.getName().value(), account.isShareAccount()))
 				.flatMap(List::stream)
 				.filter(transaction -> transaction.amount().compareTo(Money.ZERO) >= 0)
 				.toList();

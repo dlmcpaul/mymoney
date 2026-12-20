@@ -2,6 +2,7 @@ package com.hz.mymoney.ui.services;
 
 import com.hz.mymoney.configuration.AccountConstants;
 import com.hz.mymoney.data.models.Money;
+import com.hz.mymoney.data.models.coa.AccountName;
 import com.hz.mymoney.data.models.coa.ChartOfAccounts;
 import com.hz.mymoney.data.models.coa.Movement;
 import com.hz.mymoney.data.models.coa.Schedule;
@@ -110,7 +111,7 @@ public class ModelBuilderService {
 
 		Money actualIncome = coa.getAccountsOfType(INCOME_PREFIX, true).stream()
 				.filter(account -> account.hasMovementBetween(twelveMonthsAgo, today))
-				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(twelveMonthsAgo, today), account.getName(), account.isShareAccount()))
+				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(twelveMonthsAgo, today), account.getName().value(), account.isShareAccount()))
 				.flatMap(List::stream)
 				.map(Transaction::amount)
 				.reduce(Money.ZERO, Money::add)
@@ -118,7 +119,7 @@ public class ModelBuilderService {
 				.setScale(0, RoundingMode.HALF_UP);
 		Money actualExpense = coa.getAccountsOfType(EXPENSES_PREFIX, true).stream()
 				.filter(account -> account.hasMovementBetween(twelveMonthsAgo, today))
-				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(twelveMonthsAgo, today), account.getName(), account.isShareAccount()))
+				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(twelveMonthsAgo, today), account.getName().value(), account.isShareAccount()))
 				.flatMap(List::stream)
 				.map(Transaction::amount)
 				.reduce(Money.ZERO, Money::add)
@@ -196,6 +197,7 @@ public class ModelBuilderService {
 		return coa.getAccountsOfType(searchText, false)
 				.stream()
 				.map(com.hz.mymoney.data.models.coa.Account::getName)
+				.map(AccountName::value)
 				.toList();
 	}
 
@@ -209,12 +211,12 @@ public class ModelBuilderService {
 		List<SummedTransaction> monthlyTransactions = new ArrayList<>();
 		List<Transaction> incomeTransactions = coa.getAccountsOfType("Income", true).stream()
 				.filter(account -> account.hasMovementBetween(startDate, endDate))
-				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(startDate, endDate), account.getName(), account.isShareAccount()))
+				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(startDate, endDate), account.getName().value(), account.isShareAccount()))
 				.flatMap(List::stream)
 				.toList();
 		List<Transaction> expensesTransactions = coa.getAccountsOfType("Expenses", true).stream()
 				.filter(account -> account.hasMovementBetween(startDate, endDate))
-				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(startDate, endDate), account.getName(), account.isShareAccount()))
+				.map(account -> mapMovementsToTransactions(account.getMovementsBetween(startDate, endDate), account.getName().value(), account.isShareAccount()))
 				.flatMap(List::stream)
 				.toList();
 
@@ -269,14 +271,14 @@ public class ModelBuilderService {
 
 		List<Transaction> investmentTransactions = new ArrayList<>(coa.getAccountsOfType(AccountConstants.SHARE_ACCOUNTS, false).stream()
 				.filter(account -> account.getCode().equals(code))
-				.map(account -> mapMovementsToTransactions(account.getMovementsForCode(code), account.getName(), account.isShareAccount()))
+				.map(account -> mapMovementsToTransactions(account.getMovementsForCode(code), account.getName().value(), account.isShareAccount()))
 				.flatMap(List::stream)
 				.toList());
 
 		if (investmentTransactions.isEmpty()) {
 			investmentTransactions.addAll(coa.getAccountsOfType(AccountConstants.FUND_ACCOUNTS, false).stream()
 					.filter(account -> account.getCode().equals(code))
-					.map(account -> mapMovementsToTransactions(account.getMovementsForCode(code), account.getName(), account.isShareAccount()))
+					.map(account -> mapMovementsToTransactions(account.getMovementsForCode(code), account.getName().value(), account.isShareAccount()))
 					.flatMap(List::stream)
 					.toList());
 		} else {
@@ -368,12 +370,12 @@ public class ModelBuilderService {
 
 		// Get the account and all it's transactions
 		var acc = chartOfAccounts.getAccountsOfType(accountName, false).stream()
-				.filter(a -> a.getName().equals(accountName))
+				.filter(a -> a.getName().equalsIgnoreCase(accountName))
 				.findFirst()
 				.orElseThrow();
 
-		List<Transaction> transactionsBetween = mapMovementsToTransactions(acc.getMovementsBetween(financialYearStart, financialYearEnd), acc.getName(), acc.isShareAccount());
-		List<Transaction> transactionsToYearEnd = mapMovementsToTransactions(acc.getMovements(financialYearEnd), acc.getName(), acc.isShareAccount());
+		List<Transaction> transactionsBetween = mapMovementsToTransactions(acc.getMovementsBetween(financialYearStart, financialYearEnd), acc.getName().value(), acc.isShareAccount());
+		List<Transaction> transactionsToYearEnd = mapMovementsToTransactions(acc.getMovements(financialYearEnd), acc.getName().value(), acc.isShareAccount());
 
 		return switch (accountName.substring(0, accountName.indexOf(":")).toLowerCase()) {
 			case "assets", "liabilities", "equity" -> new SingleAccountTemplateData(accountName, mapAccount(acc, transactionsToYearEnd, chartOfAccounts.getAsAt()), allTransactions ? transactionsToYearEnd : transactionsBetween, financialYearStart, allTransactions);
@@ -394,7 +396,7 @@ public class ModelBuilderService {
 	private Account buildFilteredAccount(com.hz.mymoney.data.models.coa.Account account, LocalDate startDate, LocalDate endDate) {
 		com.hz.mymoney.data.models.coa.Account filteredAccount = new com.hz.mymoney.data.models.coa.Account(account, startDate, endDate);
 
-		return new Account(filteredAccount.getSimpleName(), filteredAccount.getName(), filteredAccount.getCategory(), filteredAccount.getBalance(endDate, shareValueService.getInvestmentHistory()).abs(), account.isShareAccount(), null);
+		return new Account(filteredAccount.getSimpleName(), filteredAccount.getName().value(), filteredAccount.getCategory(), filteredAccount.getBalance(endDate, shareValueService.getInvestmentHistory()).abs(), account.isShareAccount(), null);
 	}
 
 	private LocalDate calculateStartOfFinancialYear(LocalDate endDate) {
@@ -427,10 +429,10 @@ public class ModelBuilderService {
 	private NetAssetLiabilityPosition createNetAssetLiabilityPosition(ChartOfAccounts chartOfAccounts, boolean includeNote) {
 		NetAssetLiabilityPosition nalPosition = new NetAssetLiabilityPosition(chartOfAccounts.getAsAt());
 
-		chartOfAccounts.getAccountsOfType("Assets:", true)
+		chartOfAccounts.getAccountsOfType(ASSETS_PREFIX, true)
 				.forEach(account -> nalPosition.addAssetAccount(mapAccount(account, nalPosition.asAt, includeNote)));
 
-		chartOfAccounts.getAccountsOfType("Liabilities:", true)
+		chartOfAccounts.getAccountsOfType(LIABILITIES_PREFIX, true)
 				.forEach(account -> nalPosition.addLiabilityAccount(mapAccount(account, nalPosition.asAt, includeNote)));
 
 		return nalPosition;
@@ -440,25 +442,25 @@ public class ModelBuilderService {
 		LocalDate earliestDate = account.getFirstMovement().date();
 		LocalDate lastDate = account.getLastMovement().date();
 
-		return new SuperannuationAccount(account.getSimpleName(), account.getName(), account.getBalance(asAt, shareValueService.getInvestmentHistory()), earliestDate, lastDate, account.getMovements());
+		return new SuperannuationAccount(account.getSimpleName(), account.getName().value(), account.getBalance(asAt, shareValueService.getInvestmentHistory()), earliestDate, lastDate, account.getMovements());
 	}
 
 	private Account mapEquityAccount(com.hz.mymoney.data.models.coa.Account account, LocalDate asAt) {
 		if (account.isShareAccount()) {
 			Money shareValue = shareValueService.getInvestmentHistory().getInvestmentValue(account.getCode(), asAt);
-			return new Account(account.getSimpleName(), account.getName(), account.getCategory(), account.getTotalAmount().multiply(shareValue).setScale(2, RoundingMode.HALF_UP), account.isShareAccount(), null);
+			return new Account(account.getSimpleName(), account.getName().value(), account.getCategory(), account.getTotalAmount().multiply(shareValue).setScale(2, RoundingMode.HALF_UP), account.isShareAccount(), null);
 		}
 
-		return new Account(account.getSimpleName(), account.getName(), account.getCategory(), account.getBalance(asAt, shareValueService.getInvestmentHistory()).negate(), false, null);
+		return new Account(account.getSimpleName(), account.getName().value(), account.getCategory(), account.getBalance(asAt, shareValueService.getInvestmentHistory()).negate(), false, null);
 	}
 
 	private Account mapAccount(com.hz.mymoney.data.models.coa.Account account, LocalDate asAt, boolean includeNote) {
 		if (account.isShareAccount()) {
 			Money shareValue = shareValueService.getInvestmentHistory().getInvestmentValue(account.getCode(), asAt);
-			return new Account(account.getSimpleName(), account.getName(), account.getCategory(), account.getTotalAmount().multiply(shareValue).setScale(2, RoundingMode.HALF_UP), account.isShareAccount(), includeNote ? getNextInvestmentIncomeNote(account.getCode()) : null);
+			return new Account(account.getSimpleName(), account.getName().value(), account.getCategory(), account.getTotalAmount().multiply(shareValue).setScale(2, RoundingMode.HALF_UP), account.isShareAccount(), includeNote ? getNextInvestmentIncomeNote(account.getCode()) : null);
 		}
 
-		return new Account(account.getSimpleName(), account.getName(), account.getCategory(), account.getBalance(asAt, shareValueService.getInvestmentHistory()), false, includeNote ? getLastTransactionNote(account) : null);
+		return new Account(account.getSimpleName(), account.getName().value(), account.getCategory(), account.getBalance(asAt, shareValueService.getInvestmentHistory()), false, includeNote ? getLastTransactionNote(account) : null);
 	}
 
 	private Account mapAccount(com.hz.mymoney.data.models.coa.Account account, List<Transaction> transactions, LocalDate asAt) {
@@ -468,10 +470,10 @@ public class ModelBuilderService {
 
 		if (account.isShareAccount()) {
 			Money shareValue = shareValueService.getInvestmentHistory().getInvestmentValue(account.getCode(), asAt);
-			return new Account(account.getSimpleName(), account.getName(), account.getCategory(), total.multiply(shareValue), account.isShareAccount(), getNextInvestmentIncomeNote(account.getCode()));
+			return new Account(account.getSimpleName(), account.getName().value(), account.getCategory(), total.multiply(shareValue), account.isShareAccount(), getNextInvestmentIncomeNote(account.getCode()));
 		}
 
-		return new Account(account.getSimpleName(), account.getName(), account.getCategory(), total, false, getLastTransactionNote(account));
+		return new Account(account.getSimpleName(), account.getName().value(), account.getCategory(), total, false, getLastTransactionNote(account));
 	}
 
 	private String getLastTransactionNote(com.hz.mymoney.data.models.coa.Account account) {

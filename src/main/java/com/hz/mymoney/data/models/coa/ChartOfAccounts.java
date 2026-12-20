@@ -40,20 +40,16 @@ public class ChartOfAccounts {
 
 	public Optional<Account> findAccount(String name) {
 		for (Account account : accounts) {
-			if (account.getName().equals(name)) {
+			if (account.getName().equalsIgnoreCase(name)) {
 				return Optional.of(account);
 			}
 		}
 		return Optional.empty();
 	}
 
-	private boolean isOneOf(String accountType, String accountName) {
-		return Arrays.stream(accountType.toLowerCase().split(",")).anyMatch(acc -> accountName.toLowerCase().startsWith(acc));
-	}
-
 	public SortedSet<Account> getZeroBalanceAccountsOfType(String accountType) {
 		return this.accounts.stream()
-				.filter(account -> isOneOf(accountType, account.getName()))
+				.filter(account -> account.getName().isOneOf(accountType))
 				.filter(account -> account.getTotalAmount().isZero())
 				.collect(Collectors.toCollection(TreeSet::new));
 	}
@@ -62,7 +58,7 @@ public class ChartOfAccounts {
 		SortedSet<Account> typedAccounts = new TreeSet<>();
 
 		for (Account account : this.accounts) {
-			if (isOneOf(accountType, account.getName())) {
+			if (account.getName().isOneOf(accountType)) {
 				if (filterZeroAmounts) {
 					if (account.getTotalAmount().isNonZero()) {
 						typedAccounts.add(account);
@@ -93,7 +89,7 @@ public class ChartOfAccounts {
 
 	public Money getBalanceForAccount(String accountName, InvestmentHistory investmentHistory) {
 		return accounts.stream()
-				.filter(account -> account.getName().equals(accountName))
+				.filter(account -> account.getName().equalsIgnoreCase(accountName))
 				.map(account -> account.getBalance(asAt, investmentHistory))
 				.reduce(Money.ZERO, Money::add)
 				.setScale(2, RoundingMode.HALF_UP);
@@ -144,7 +140,7 @@ public class ChartOfAccounts {
 
 	private List<Movement> getInvestmentMovementsForAccountAndCode(String accountType, String code) {
 		return accounts.stream()
-				.filter(account -> account.getName().toLowerCase().startsWith(accountType.toLowerCase()))
+				.filter(account -> account.getName().startsWith(accountType))
 				.map(account -> account.getMovementsForCode(code))
 				.flatMap(Collection::stream)
 				.toList();
@@ -162,7 +158,7 @@ public class ChartOfAccounts {
 
 	private Money sumAmountForAccountsWithCode(String accountType, String code) {
 		return accounts.stream()
-				.filter(account -> account.getName().toLowerCase().startsWith(accountType.toLowerCase()))
+				.filter(account -> account.getName().startsWith(accountType))
 				.map(account -> account.getMovementsForCode(code))
 				.map(this::sum)
 				.reduce(Money.ZERO, Money::add)
