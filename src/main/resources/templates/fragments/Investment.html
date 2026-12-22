@@ -16,7 +16,8 @@
         <th class="right aligned big-screen-table">Sales</th>
         <th class="right aligned" th:if="${showCurrent}">Market Value</th>
         <th class="right aligned big-screen-table">Profit/Loss</th>
-        <th class="right aligned">Annual Return</th>
+        <th class="right aligned big-screen-table">Annual Return</th>
+        <th class="right aligned small-screen-table">Return</th>
     </tr>
     </thead>
     <tbody>
@@ -75,13 +76,14 @@
 <div id="InvestmentList" th:fragment="InvestmentList (investments, code)">
     <div class="ui horizontal center aligned divider" th:if="${not #lists.isEmpty(investments)}" th:text="|Buy/Sell for ${code}|"></div>
     <div class="ui long scrolling container" th:if="${not #lists.isEmpty(investments)}">
-        <table class="ui compact celled head stuck table">
+        <table class="ui unstackable head stuck single line small compact celled table">
             <thead>
             <tr>
                 <th>Date</th>
                 <th>Description</th>
-                <th>On</th>
-                <th>Off</th>
+                <th class="big-screen-table">On</th>
+                <th class="big-screen-table">Off</th>
+                <th class="small-screen-table">Change</th>
                 <th>Price</th>
             </tr>
             </thead>
@@ -90,8 +92,9 @@
                 <tr th:if="${elem.isShares}">
                     <td th:text="${#temporals.format(elem.asAt,'dd MMM yyyy', #locale)}">Date</td>
                     <td th:text="${elem.description}">Description</td>
-                    <td th:text="${elem.amount().amount() ge 0} ? ${elem.amount().formatShares()} : ''">On</td>
-                    <td th:text="${elem.amount().amount() lt 0} ? ${elem.amount().formatShares()} : ''">Off</td>
+                    <td class="big-screen-table" th:text="${elem.amount().amount() ge 0} ? ${elem.amount().formatShares()} : ''">0</td>
+                    <td class="big-screen-table" th:text="${elem.amount().amount() lt 0} ? ${elem.amount().formatShares()} : ''">0</td>
+                    <td class="small-screen-table" th:text="${elem.amount().amount() ge 0} ? '+' + ${elem.amount().formatShares()} : ${elem.amount().formatShares()}">0</td>
                     <td th:text="${elem.sharePrice().formatCurrency()}">Price</td>
                 </tr>
             </th:block>
@@ -100,7 +103,7 @@
     </div>
     <div class="ui horizontal center aligned divider" th:if="${not #lists.isEmpty(investments)}" th:text="|Income for ${code}|"></div>
     <div class="ui long scrolling container" th:if="${not #lists.isEmpty(investments)}">
-        <table class="ui compact celled head stuck table">
+        <table class="ui unstackable head stuck single line small compact celled table">
             <thead>
             <tr>
                 <th>Date</th>
