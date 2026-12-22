@@ -33,7 +33,7 @@ public class StartupServices implements ApplicationRunner {
 		if (args.containsOption("ledger")) {
 			ledgerFileName = Objects.requireNonNull(args.getOptionValues("ledger")).getFirst();
 		} else {
-			ledgerFileName = Objects.requireNonNullElse(fileConfigurationProperties.getLedger(), CLASSPATH_URL_PREFIX + "test.ledger");
+			ledgerFileName = Objects.requireNonNullElse(fileConfigurationProperties.getLedger(), LedgerServices.DEMO_LEDGER);
 			demoMode = true;
 		}
 

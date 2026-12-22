@@ -9,14 +9,12 @@ import com.hz.mymoney.data.models.ledger.IPosting;
 import com.hz.mymoney.data.models.ledger.Ledger;
 import com.hz.mymoney.data.models.ledger.LedgerEntry;
 import com.hz.mymoney.data.models.ledger.Posting;
+import com.hz.mymoney.data.utilities.DemoLedgerGenerator;
 import com.hz.mymoney.exceptions.FileSaveFailedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.DefaultResourceLoader;
-import org.springframework.core.io.ResourceLoader;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -25,12 +23,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class LedgerServicesTests {
 
@@ -40,18 +40,18 @@ class LedgerServicesTests {
 			    Income:Salary
 			""";
 
-	private static final String DEMO_PATH = "classpath:demo.ledger";
+	private static final String DEMO_PATH = LedgerServices.DEMO_LEDGER;
 
 	@TempDir
 	Path dir;
 
-	private ResourceLoader resourceLoader;
+	private static final Clock FIXED_CLOCK = Clock.fixed(Instant.parse("2026-12-23T00:00:00Z"), ZoneOffset.UTC);
+
 	private LedgerServices services;
 
 	@BeforeEach
 	void setUp() {
-		resourceLoader = mock(ResourceLoader.class);
-		services = new LedgerServices(resourceLoader);
+		services = new LedgerServices(new DemoLedgerGenerator(new Random(42), FIXED_CLOCK));
 	}
 
 	private Path writeLedger(String name, String content) throws IOException {
@@ -186,23 +186,50 @@ class LedgerServicesTests {
 		}
 
 		@Test
-		void loadsDemoLedgerFromClasspath() throws IOException {
-			when(resourceLoader.getResource(DEMO_PATH)).thenReturn(new ByteArrayResource(SALARY_ENTRY.getBytes(StandardCharsets.UTF_8)));
+		void generatesDemoLedgerForClasspathName() throws IOException {
 			services.startUp(DEMO_PATH);
 
 			services.reloadLedger();
 
-			assertEquals(1, services.getLedger().getOnlyLedgerEntries().size());
-			assertEquals(2, services.getCoa().totalAccounts());
+			Ledger ledger = services.getLedger();
+			assertFalse(ledger.getOnlyLedgerEntries().isEmpty());
+			assertEquals(0, ledger.getLoadErrorCount());
+			assertFalse(ledger.isReadOnly());
+			assertTrue(services.getCoa().findAccount("Assets:Bank:My Bank Savings").isPresent());
+			assertTrue(services.getCoa().findAccount("Assets:Shares:VDHG").isPresent());
 		}
 
 		@Test
-		void missingClasspathResourceThrows() {
-			services = new LedgerServices(new DefaultResourceLoader());
-			services.startUp("classpath:does-not-exist.ledger");
+		void keepsSameDemoLedgerOnReload() throws IOException {
+			services.startUp(DEMO_PATH);
+			services.reloadLedger();
+			Ledger first = services.getLedger();
 
-			assertThrows(FileNotFoundException.class, services::reloadLedger);
-			assertNull(services.getLedger());
+			services.reloadLedger();
+
+			assertSame(first, services.getLedger());
+		}
+
+		@Test
+		void generatesNewDemoLedgerAfterStartUp() throws IOException {
+			services.startUp(DEMO_PATH);
+			services.reloadLedger();
+			Ledger first = services.getLedger();
+
+			services.startUp(DEMO_PATH);
+			services.reloadLedger();
+
+			assertNotSame(first, services.getLedger());
+		}
+
+		@Test
+		void switchesFromDemoToFile() throws IOException {
+			services.startUp(DEMO_PATH);
+			services.reloadLedger();
+
+			loadFile(SALARY_ENTRY);
+
+			assertEquals(1, services.getLedger().getOnlyLedgerEntries().size());
 		}
 	}
 
@@ -217,7 +244,6 @@ class LedgerServicesTests {
 
 		@Test
 		void failsForClasspathLedger() throws IOException {
-			when(resourceLoader.getResource(DEMO_PATH)).thenReturn(new ByteArrayResource(SALARY_ENTRY.getBytes(StandardCharsets.UTF_8)));
 			services.startUp(DEMO_PATH);
 			services.reloadLedger();
 
