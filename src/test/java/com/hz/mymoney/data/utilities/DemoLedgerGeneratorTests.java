@@ -38,10 +38,10 @@ class DemoLedgerGeneratorTests {
 	}
 
 	@Test
-	void coversTheTwelveMonthsUpToToday() {
+	void coversTheTwentyFourMonthsUpToToday() {
 		List<LedgerEntry> entries = generator(7).generate().getOnlyLedgerEntries();
 
-		assertEquals(LocalDate.of(2025, 12, 1), entries.getFirst().getDate());
+		assertEquals(LocalDate.of(2024, 12, 1), entries.getFirst().getDate());
 		assertTrue(entries.stream().noneMatch(e -> e.getDate().isAfter(END)));
 		assertTrue(entries.stream().anyMatch(e -> e.getDate().isAfter(END.minusDays(14))));
 	}
