@@ -6,6 +6,7 @@ import com.hz.mymoney.data.models.ledger.IPosting;
 import com.hz.mymoney.data.models.ledger.Ledger;
 import com.hz.mymoney.data.models.ledger.LedgerEntry;
 import com.hz.mymoney.data.models.ledger.Posting;
+import com.hz.mymoney.data.utilities.DemoLedgerGenerator;
 import com.hz.mymoney.data.utilities.FileSupport;
 import com.hz.mymoney.data.utilities.LedgerEntrySupport;
 import com.hz.mymoney.data.utilities.LedgerParser;
@@ -14,8 +15,6 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.jspecify.annotations.NonNull;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Service;
 
 import java.io.FileNotFoundException;
@@ -27,15 +26,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import static org.springframework.core.io.ResourceLoader.CLASSPATH_URL_PREFIX;
 
 @Service
 @RequiredArgsConstructor
 @Log4j2
 public class LedgerServices {
-	private final ResourceLoader resourceLoader;
+	/** Ledger name that tells the service to generate a random demo ledger instead of reading a file. */
+	public static final String DEMO_LEDGER = "demo:demo";
+
+	private final DemoLedgerGenerator demoLedgerGenerator;
 
 	private String ledgerFileName;
+
+	private boolean demoLedgerGenerated;
 
 	@Getter
 	private Ledger ledger;
@@ -45,13 +48,18 @@ public class LedgerServices {
 
 	public void startUp(@NonNull String ledgerFileName) {
 		this.ledgerFileName = ledgerFileName;
+		this.demoLedgerGenerated = false;
+	}
+
+	public boolean isDemoLedger() {
+		return DEMO_LEDGER.equals(ledgerFileName);
 	}
 
 	public void makeChartOfAccounts(Ledger ledger) {
 		// Convert to Chart of Accounts
 		ChartOfAccounts local  = new ChartOfAccounts(LocalDate.now().plusDays(1));
 		ledger.getOnlyLedgerEntries()
-			.forEach(entry -> mapLedgerEntryToPostings(local, entry));
+				.forEach(entry -> mapLedgerEntryToPostings(local, entry));
 		// Swap in complete coa at end
 		this.coa = local;
 	}
@@ -173,9 +181,9 @@ public class LedgerServices {
 			throw new FileSaveFailedException("Failed to Save Ledger due to missing filename");
 		}
 
-		if (ledgerFileName.startsWith(CLASSPATH_URL_PREFIX)) {
-			log.error("Cannot Save Ledger as filename is internal");
-			throw new FileSaveFailedException("Failed to Save Ledger file " + ledgerFileName);
+		if (isDemoLedger()) {
+			log.error("Cannot Save the generated demo Ledger");
+			throw new FileSaveFailedException("Failed to Save Demo Ledger file");
 		}
 
 		if (ledger.isReadOnly()) {
@@ -186,7 +194,7 @@ public class LedgerServices {
 		try {
 			if (ledger.fileChanged(Files.getLastModifiedTime(Path.of(ledgerFileName)))) {
 				log.error("File {} has changed", ledgerFileName);
-				throw new FileSaveFailedException("Failed to Save Ledger as it has been updated");
+				throw new FileSaveFailedException("Failed to Save Ledger as it has been updated externally");
 			}
 			ledger.setLedgerFileStamp(FileSupport.writeFile(ledgerFileName, "Ledger", ledger.getEntries()));
 		} catch (IOException e) {
@@ -210,21 +218,20 @@ public class LedgerServices {
 		}
 	}
 
-	private void loadLedgerFromClassPath(String fileName) throws IOException {
-		LedgerParser ledgerParser = new LedgerParser();
-
-		try {
-			Resource resource = resourceLoader.getResource(ledgerFileName);
-			ledger = ledgerParser.loadLedger(resource.getInputStream());
-		} finally {
-			log.info("Demo Ledger loaded successfully from classpath:{}", fileName);
+	/** Generates the demo ledger once per startUp, so reloading the page doesn't swap in a different random ledger. */
+	private void loadDemoLedger() {
+		if (demoLedgerGenerated && ledger != null) {
+			return;
 		}
+		ledger = demoLedgerGenerator.generate();
+		demoLedgerGenerated = true;
+		log.info("Generated demo Ledger with {} entries", ledger.getEntries().size());
 	}
 
 	public void reloadLedger() throws IOException {
 		if (ledgerFileName != null) {
-			if (ledgerFileName.startsWith(CLASSPATH_URL_PREFIX)) {
-				this.loadLedgerFromClassPath(ledgerFileName);
+			if (isDemoLedger()) {
+				this.loadDemoLedger();
 				log.info("Building Demo Chart of Accounts");
 			} else {
 				this.loadLedgerFromArgs(ledgerFileName);
