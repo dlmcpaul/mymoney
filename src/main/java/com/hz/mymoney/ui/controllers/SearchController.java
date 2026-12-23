@@ -48,7 +48,7 @@ public class SearchController {
 				model.addAttribute("descriptions", descriptions);
 				model.addAttribute("showError", descriptions.isEmpty());
 
-				if (prefillResults.size() == 2) {
+				if (prefillResults.size() > 1 && prefillResults.stream().map(PrefillLogicService.JournalResult::description).distinct().count() == 1) {
 					prefillResults.forEach(log::info);
 				}
 
