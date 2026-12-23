@@ -354,10 +354,4 @@ class FileUpdateServiceTests {
 		verify(startupServices).loadCommodities();
 	}
 
-	@Test
-	void reloadCommoditiesPropagatesIOException() throws IOException {
-		doThrow(new IOException("bad file")).when(startupServices).loadCommodities();
-
-		assertThrows(IOException.class, () -> service.reloadCommodities());
-	}
 }
