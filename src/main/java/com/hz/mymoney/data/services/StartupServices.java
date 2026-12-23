@@ -81,7 +81,7 @@ public class StartupServices implements ApplicationRunner {
 		this.loadCommodities();
 	}
 
-	public void loadCommodities() throws IOException {
+	public void loadCommodities() {
 		shareValueService.reloadCommodities();
 
 		long total = ledgerServices.getLedger()

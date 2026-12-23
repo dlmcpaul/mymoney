@@ -41,6 +41,7 @@ class LedgerServicesTests {
 			""";
 
 	private static final String DEMO_PATH = LedgerServices.DEMO_LEDGER;
+	private static final String TEST_FILE = "main.ledger";
 
 	@TempDir
 	Path dir;
@@ -54,14 +55,14 @@ class LedgerServicesTests {
 		services = new LedgerServices(new DemoLedgerGenerator(new Random(42), FIXED_CLOCK));
 	}
 
-	private Path writeLedger(String name, String content) throws IOException {
-		Path file = dir.resolve(name);
+	private Path writeTestLedger(String content) throws IOException {
+		Path file = dir.resolve(TEST_FILE);
 		Files.writeString(file, content, StandardCharsets.UTF_8);
 		return file;
 	}
 
-	private Path loadFile(String content) throws IOException {
-		Path file = writeLedger("main.ledger", content);
+	private Path loadTestFile(String content) throws IOException {
+		Path file = writeTestLedger(content);
 		services.startUp(file.toString());
 		services.reloadLedger();
 		return file;
@@ -94,7 +95,7 @@ class LedgerServicesTests {
 
 		@Test
 		void loadsLedgerAndBuildsChartOfAccountsFromFile() throws IOException {
-			loadFile(SALARY_ENTRY);
+			loadTestFile(SALARY_ENTRY);
 
 			assertEquals(1, services.getLedger().getOnlyLedgerEntries().size());
 			assertFalse(services.getLedger().isReadOnly());
@@ -112,7 +113,7 @@ class LedgerServicesTests {
 
 		@Test
 		void ignoresPriceLinesAndCommentsWhenBuildingChartOfAccounts() throws IOException {
-			loadFile("; opening comment\nP 2024/01/01 VDHG $70.00\n\n" + SALARY_ENTRY);
+			loadTestFile("; opening comment\nP 2024/01/01 VDHG $70.00\n\n" + SALARY_ENTRY);
 
 			assertEquals(1, services.getLedger().getOnlyLedgerEntries().size());
 			assertEquals(1, services.getLedger().getOnlyPriceEntries().size());
@@ -122,7 +123,7 @@ class LedgerServicesTests {
 		@Test
 		void chartOfAccountsIsDatedTomorrowButIncludesLaterEntries() throws IOException {
 			LocalDate nextYear = LocalDate.now().plusYears(1);
-			loadFile(nextYear.toString().replace('-', '/') + " Future\n    Assets:Bank  $5.00\n    Income:Other\n");
+			loadTestFile(nextYear.toString().replace('-', '/') + " Future\n    Assets:Bank  $5.00\n    Income:Other\n");
 
 			assertEquals(LocalDate.now().plusDays(1), services.getCoa().getAsAt());
 			assertTrue(services.getCoa().findAccount("Income:Other").isPresent());
@@ -130,7 +131,7 @@ class LedgerServicesTests {
 
 		@Test
 		void picksUpChangesToTheFileOnReload() throws IOException {
-			Path file = loadFile(SALARY_ENTRY);
+			Path file = loadTestFile(SALARY_ENTRY);
 			ChartOfAccounts first = services.getCoa();
 
 			Files.writeString(file, SALARY_ENTRY + "\n2024/01/11 Bonus\n    Assets:Bank  $50.00\n    Income:Bonus\n");
@@ -143,7 +144,7 @@ class LedgerServicesTests {
 
 		@Test
 		void ledgerWithBadLinesLoadsAsReadOnly() throws IOException {
-			loadFile(SALARY_ENTRY + "\n2024/01/11 Broken\n    Assets:Bank  $abc\n    Income:Other\n");
+			loadTestFile(SALARY_ENTRY + "\n2024/01/11 Broken\n    Assets:Bank  $abc\n    Income:Other\n");
 
 			Ledger ledger = services.getLedger();
 			assertTrue(ledger.isReadOnly());
@@ -163,7 +164,7 @@ class LedgerServicesTests {
 
 		@Test
 		void missingFileOnReloadKeepsPreviousLedger() throws IOException {
-			Path file = loadFile(SALARY_ENTRY);
+			Path file = loadTestFile(SALARY_ENTRY);
 			Ledger previousLedger = services.getLedger();
 			ChartOfAccounts previousCoa = services.getCoa();
 
@@ -176,7 +177,7 @@ class LedgerServicesTests {
 
 		@Test
 		void switchingToMissingFileKeepsLedgerFromOldFile() throws IOException {
-			loadFile(SALARY_ENTRY);
+			loadTestFile(SALARY_ENTRY);
 			Ledger previousLedger = services.getLedger();
 
 			services.startUp(dir.resolve("other.ledger").toString());
@@ -227,7 +228,7 @@ class LedgerServicesTests {
 			services.startUp(DEMO_PATH);
 			services.reloadLedger();
 
-			loadFile(SALARY_ENTRY);
+			loadTestFile(SALARY_ENTRY);
 
 			assertEquals(1, services.getLedger().getOnlyLedgerEntries().size());
 		}
@@ -252,7 +253,7 @@ class LedgerServicesTests {
 
 		@Test
 		void failsForReadOnlyLedger() throws IOException {
-			loadFile(SALARY_ENTRY + "\n2024/01/11 Broken\n    Assets:Bank  $abc\n    Income:Other\n");
+			loadTestFile(SALARY_ENTRY + "\n2024/01/11 Broken\n    Assets:Bank  $abc\n    Income:Other\n");
 
 			FileSaveFailedException e = assertThrows(FileSaveFailedException.class, services::saveLedger);
 			assertTrue(e.getMessage().contains("read-only"));
@@ -267,7 +268,7 @@ class LedgerServicesTests {
 
 		@Test
 		void savesUnchangedLedgerAndCanReloadIt() throws IOException {
-			Path file = loadFile(SALARY_ENTRY);
+			Path file = loadTestFile(SALARY_ENTRY);
 
 			services.saveLedger();
 			services.reloadLedger();
@@ -279,7 +280,7 @@ class LedgerServicesTests {
 
 		@Test
 		void failsWhenFileChangedSinceLoad() throws IOException {
-			Path file = loadFile(SALARY_ENTRY);
+			Path file = loadTestFile(SALARY_ENTRY);
 			FileTime loaded = Files.getLastModifiedTime(file);
 			Files.setLastModifiedTime(file, FileTime.fromMillis(loaded.toMillis() + 10_000));
 
@@ -289,7 +290,7 @@ class LedgerServicesTests {
 
 		@Test
 		void failsWhenFileDeletedSinceLoad() throws IOException {
-			Path file = loadFile(SALARY_ENTRY);
+			Path file = loadTestFile(SALARY_ENTRY);
 			Files.delete(file);
 
 			assertThrows(FileSaveFailedException.class, services::saveLedger);
@@ -302,7 +303,7 @@ class LedgerServicesTests {
 
 		@Test
 		void addsTransferWritesFileAndRebuildsChartOfAccounts() throws IOException {
-			Path file = loadFile(SALARY_ENTRY);
+			Path file = loadTestFile(SALARY_ENTRY);
 
 			services.addLedgerEntryAndSave(LocalDate.of(2024, 2, 1), "Transfer", new Money("25.00"), "Assets:Savings", "Assets:Bank");
 
@@ -319,7 +320,7 @@ class LedgerServicesTests {
 
 		@Test
 		void savedEntriesSurviveReload() throws IOException {
-			loadFile(SALARY_ENTRY);
+			loadTestFile(SALARY_ENTRY);
 			services.addLedgerEntryAndSave(LocalDate.of(2024, 2, 1), "Transfer", new Money("25.00"), "Assets:Savings", "Assets:Bank");
 
 			services.reloadLedger();
@@ -331,7 +332,7 @@ class LedgerServicesTests {
 
 		@Test
 		void canSaveTwiceInARow() throws IOException {
-			loadFile(SALARY_ENTRY);
+			loadTestFile(SALARY_ENTRY);
 
 			services.addLedgerEntryAndSave(LocalDate.of(2024, 2, 1), "First", new Money("10.00"), "Assets:Savings", "Assets:Bank");
 			services.addLedgerEntryAndSave(LocalDate.of(2024, 2, 2), "Second", new Money("20.00"), "Assets:Savings", "Assets:Bank");
@@ -342,7 +343,7 @@ class LedgerServicesTests {
 
 		@Test
 		void addsEntryWithPostingList() throws IOException {
-			loadFile(SALARY_ENTRY);
+			loadTestFile(SALARY_ENTRY);
 			List<IPosting> postings = List.of(new Posting("Expenses:Food", new Money("12.50")), new Posting("Assets:Bank", new Money("-12.50")));
 
 			services.addLedgerEntryAndSave(LocalDate.of(2024, 3, 1), "Lunch", postings);
@@ -352,7 +353,7 @@ class LedgerServicesTests {
 
 		@Test
 		void failedSaveKeepsEntryInMemoryButNotInFileOrChartOfAccounts() throws IOException {
-			Path file = loadFile(SALARY_ENTRY);
+			Path file = loadTestFile(SALARY_ENTRY);
 			ChartOfAccounts previousCoa = services.getCoa();
 			Files.setLastModifiedTime(file, FileTime.fromMillis(Files.getLastModifiedTime(file).toMillis() + 10_000));
 
