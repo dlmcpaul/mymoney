@@ -42,16 +42,19 @@ public record ScheduledTransaction(
 
 	private int oneYear() {
 		return switch (recurrenceType) {
-			case "d" -> 365;
-			case "w" -> 52;
-			case "m" -> 12;
+			case "d", "D" -> 365;
+			case "w", "W" -> 52;
+			case "m", "M" -> 12;
 			default -> 1;
 		};
 	}
 
 	public Money totalForYear() {
-		int count = oneYear() / recurrenceAmount;
-		return Money.valueOf(count).multiply(amount);
+		if (recurrenceAmount > 0) {
+			int count = oneYear() / recurrenceAmount;
+			return Money.valueOf(count).multiply(amount);
+		}
+		return Money.ZERO;
 	}
 
 	@Override

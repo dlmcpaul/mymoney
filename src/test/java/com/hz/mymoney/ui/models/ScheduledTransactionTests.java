@@ -190,10 +190,13 @@ class ScheduledTransactionTests {
 		}
 
 		@Test
-		void uppercaseTypesAreTreatedAsYearly() {
-			assertMoney("10.00", recurring("10.00", 1, "M").totalForYear());
-			assertMoney("10.00", recurring("10.00", 1, "W").totalForYear());
-			assertMoney("10.00", recurring("10.00", 1, "D").totalForYear());
+		void uppercaseTypesAreTreatedTheSameAsLower() {
+			assertMoney("120.00", recurring("10.00", 1, "m").totalForYear());
+			assertMoney("520.00", recurring("10.00", 1, "w").totalForYear());
+			assertMoney("3650.00", recurring("10.00", 1, "d").totalForYear());
+			assertMoney("120.00", recurring("10.00", 1, "M").totalForYear());
+			assertMoney("520.00", recurring("10.00", 1, "W").totalForYear());
+			assertMoney("3650.00", recurring("10.00", 1, "D").totalForYear());
 		}
 
 		@Test
@@ -202,13 +205,13 @@ class ScheduledTransactionTests {
 		}
 
 		@Test
-		void zeroRecurrenceThrows() {
-			assertThrows(ArithmeticException.class, () -> recurring("10.00", 0, "m").totalForYear());
+		void zeroRecurrenceGivesZero() {
+			assertMoney("0", recurring("10.00", 0, "m").totalForYear());
 		}
 
 		@Test
-		void negativeRecurrenceGivesNegativeTotal() {
-			assertMoney("-120.00", recurring("10.00", -1, "m").totalForYear());
+		void negativeRecurrenceGivesZeroTotal() {
+			assertMoney("0", recurring("10.00", -1, "m").totalForYear());
 		}
 
 		@Test
