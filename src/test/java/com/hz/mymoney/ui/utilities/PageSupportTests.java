@@ -123,11 +123,11 @@ class PageSupportTests {
 
 		List<Menu> menus = (List<Menu>) model.getAttribute("menuList");
 		assertNotNull(menus);
-		assertEquals(List.of("Home", "Accounts", "Equity", "Investments", "NetWorth", "Superannuation", "Scheduled", "Tax", "Trends"),
+		assertEquals(List.of("Home", "Accounts", "Equity", "Investments", "NetWorth", "Superannuation", "Scheduled", "Forecast", "Tax", "Trends"),
 				menus.stream().map(Menu::getCode).toList());
-		assertEquals(List.of("", "accounts", "equity", "investments", "net-worth", "super", "scheduled", "tax", "trends"),
+		assertEquals(List.of("", "accounts", "equity", "investments", "net-worth", "super", "scheduled", "forecast", "tax", "trends"),
 				menus.stream().map(Menu::getUri).toList());
-		assertEquals(List.of("Dashboard", "Accounts", "Equity", "Investments", "Net Worth", "Superannuation", "Scheduled", "Taxation", "Trends"),
+		assertEquals(List.of("Dashboard", "Accounts", "Equity", "Investments", "Net Worth", "Superannuation", "Scheduled", "Forecast", "Taxation", "Trends"),
 				menus.stream().map(Menu::getText).toList());
 	}
 

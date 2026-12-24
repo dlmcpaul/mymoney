@@ -17,6 +17,7 @@ public final class PageSupport {
 			new Menu("NetWorth","net-worth","Net Worth"),
 			new Menu("Superannuation","super","Superannuation"),
 			new Menu("Scheduled","scheduled","Scheduled"),
+			new Menu("Forecast","forecast","Forecast"),
 			new Menu("Tax","tax","Taxation"),
 			new Menu("Trends","trends","Trends")
 	);

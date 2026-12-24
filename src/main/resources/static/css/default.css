@@ -77,3 +77,12 @@
 .pill.g{background:#d9f0e8;color:#0f8a6a}
 .pill.r{background:#fbe3dd;color:#e0573d}
 .pill.n{background:#efede7;color:#6b6f78}
+.forecast-chart {
+    position: relative;
+    height: 320px;
+}
+
+.ui.statistics.forecast-statistics {
+    justify-content: space-around;
+    margin: 1.5em 0;
+}
