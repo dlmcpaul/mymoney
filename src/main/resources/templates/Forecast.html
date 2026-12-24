@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/Standard :: layout(header=~{fragments/Common :: PageHeader('Cash Flow Forecast')}, content=~{::main}, menucode='Forecast', scripts=~{::script})}"
+      lang="en">
+<body>
+<main>
+    <form class="ui form" method="get" th:action="@{/forecast}">
+        <div class="fields">
+            <div class="six wide field">
+                <label for="forecast-account">Account</label>
+                <select id="forecast-account" name="account" class="ui dropdown">
+                    <option th:value="${allCashAccounts}" th:selected="${selectedAccount == allCashAccounts}">All cash accounts</option>
+                    <option th:each="cashAccount : ${cashAccounts}" th:value="${cashAccount}" th:text="${cashAccount}"
+                            th:selected="${cashAccount == selectedAccount}">Assets:Cash:Bank</option>
+                </select>
+            </div>
+            <div class="three wide field">
+                <label for="forecast-months">Period</label>
+                <select id="forecast-months" name="months" class="ui dropdown">
+                    <option th:each="period : ${periods}" th:value="${period}" th:text="|${period} months|"
+                            th:selected="${period == selectedMonths}">6 months</option>
+                </select>
+            </div>
+            <div class="four wide field">
+                <label for="forecast-threshold">Warn when balance is below</label>
+                <div class="ui labeled input">
+                    <div class="ui basic label">$</div>
+                    <input id="forecast-threshold" type="number" name="threshold" min="0" step="100" th:value="${threshold}"/>
+                </div>
+            </div>
+            <div class="three wide field">
+                <label class="forecast-button-spacer" aria-hidden="true">&nbsp;</label>
+                <button class="ui primary fluid button" type="submit">Update forecast</button>
+            </div>
+        </div>
+    </form>
+
+    <th:block th:if="${forecast != null}">
+        <div class="ui warning icon message" th:if="${forecast.hasWarning()}" role="status">
+            <i class="exclamation triangle icon" aria-hidden="true"></i>
+            <div class="content">
+                <div class="header"
+                     th:text="|Balance drops below ${forecast.threshold().formatCurrency()} on ${#temporals.format(forecast.firstBelowDate(),'dd MMM yyyy', #locale)}|">
+                    Balance drops below the warning level
+                </div>
+                <p th:if="${forecast.recoveredDate() != null}"
+                   th:text="|It recovers on ${#temporals.format(forecast.recoveredDate(),'dd MMM yyyy', #locale)}. The lowest point is ${forecast.lowestBalance().formatCurrency()} on ${#temporals.format(forecast.lowestDate(),'dd MMM yyyy', #locale)}.|"></p>
+                <p th:if="${forecast.recoveredDate() == null}"
+                   th:text="|It stays below for the rest of the forecast. The lowest point is ${forecast.lowestBalance().formatCurrency()} on ${#temporals.format(forecast.lowestDate(),'dd MMM yyyy', #locale)}.|"></p>
+            </div>
+        </div>
+        <div class="ui info message" th:if="${forecast.overdueCount() > 0}"
+             th:text="|${forecast.overdueCount()} overdue scheduled payment(s) are counted from today because they haven't been posted yet.|">
+        </div>
+
+        <div class="ui four small statistics forecast-statistics">
+            <div class="statistic">
+                <div class="value" th:text="${forecast.startBalance().formatCurrency()}">$0.00</div>
+                <div class="label">Today</div>
+            </div>
+            <div class="statistic" th:classappend="${forecast.lowestBalance().compareTo(forecast.threshold()) < 0} ? 'red'">
+                <div class="value" th:text="${forecast.lowestBalance().formatCurrency()}">$0.00</div>
+                <div class="label" th:text="|Lowest, ${#temporals.format(forecast.lowestDate(),'dd MMM', #locale)}|">Lowest</div>
+            </div>
+            <div class="statistic">
+                <div class="value" th:text="${forecast.endBalance().formatCurrency()}">$0.00</div>
+                <div class="label" th:text="|On ${#temporals.format(forecast.endDate(),'dd MMM yyyy', #locale)}|">End</div>
+            </div>
+            <div class="statistic" th:classappend="${forecast.netChange().isNegative()} ? 'red' : 'blue'">
+                <div class="value" th:text="${forecast.netChange().formatCurrency()}">$0.00</div>
+                <div class="label">Net change</div>
+            </div>
+        </div>
+
+        <div class="ui segment">
+            <div class="forecast-chart">
+                <canvas id="forecastCanvas" role="img"
+                        th:attr="data-forecast-chart=${chartJson},data-threshold=${forecast.threshold().amount()},aria-label=|Projected balance for ${forecast.account()} from ${forecast.startBalance().formatCurrency()} to ${forecast.endBalance().formatCurrency()}|"></canvas>
+            </div>
+        </div>
+
+        <div class="ui horizontal divider">Upcoming payments</div>
+        <table class="ui unstackable compact celled table">
+            <thead>
+            <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th class="right aligned">Amount</th>
+                <th class="right aligned">Balance</th>
+            </tr>
+            </thead>
+            <tbody th:each="month : ${forecast.months()}">
+            <tr class="active">
+                <th scope="rowgroup" colspan="2" th:text="${#temporals.format(month.month(),'MMMM yyyy', #locale)}">January 2027</th>
+                <td class="right aligned"
+                    th:text="|In ${month.incoming().formatCurrency()} / Out ${month.outgoing().formatCurrency()}|"></td>
+                <td class="right aligned" th:classappend="${month.belowThreshold()} ? 'negative'">
+                    <strong th:text="${month.closingBalance().formatCurrency()}">$0.00</strong>
+                </td>
+            </tr>
+            <tr th:each="event : ${month.events()}" th:classappend="${event.belowThreshold()} ? 'negative'">
+                <td th:text="${#temporals.format(event.date(),'dd MMM yyyy', #locale)}">01 Jan 2027</td>
+                <td>
+                    <span th:text="${event.description()}">Rent</span>
+                    <span class="ui mini orange label" th:if="${event.overdue()}">Overdue</span>
+                    <span class="ui mini red label" th:if="${event.belowThreshold()}">Low</span>
+                </td>
+                <td class="right aligned" th:classappend="${event.isIncoming()} ? 'blue' : 'red'"
+                    th:text="${event.amount().formatCurrency()}">$0.00</td>
+                <td class="right aligned" th:text="${event.balance().formatCurrency()}">$0.00</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(month.events())}">
+                <td colspan="4" class="disabled">No scheduled payments for this account</td>
+            </tr>
+            </tbody>
+        </table>
+    </th:block>
+    <div class="ui error message" th:if="${forecast == null}">The forecast couldn't be built. Check the log for details.</div>
+</main>
+<script>
+    function onPageLoad() {
+        const canvas = document.getElementById('forecastCanvas');
+        if (canvas == null) {
+            return;
+        }
+        const points = JSON.parse(canvas.dataset.forecastChart);
+        const threshold = Number(canvas.dataset.threshold);
+        const currency = new Intl.NumberFormat('en-AU', {style: 'currency', currency: 'AUD'});
+        const blue = '#2185d0';
+        const red = '#db2828';
+        const grey = '#767676';
+
+        new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels: points.map(point => point.label),
+                datasets: [
+                    {
+                        label: 'Balance',
+                        data: points.map(point => point.balance),
+                        stepped: true,
+                        borderColor: blue,
+                        borderWidth: 2,
+                        pointRadius: 2,
+                        pointBackgroundColor: points.map(point => point.balance < threshold ? red : blue),
+                        segment: {
+                            borderColor: ctx => ctx.p1.parsed.y < threshold ? red : blue
+                        }
+                    },
+                    {
+                        label: 'Warning level',
+                        data: points.map(() => threshold),
+                        borderColor: grey,
+                        borderDash: [6, 4],
+                        borderWidth: 1,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                maintainAspectRatio: false,
+                interaction: {mode: 'index', intersect: false},
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            title: items => points[items[0].dataIndex].label + ' - ' + points[items[0].dataIndex].description,
+                            label: item => item.dataset.label + ': ' + currency.format(item.parsed.y)
+                        }
+                    }
+                },
+                scales: {
+                    x: {ticks: {maxTicksLimit: 12}},
+                    y: {ticks: {callback: value => currency.format(value)}}
+                }
+            }
+        });
+    }
+</script>
+</body>
+</html>
