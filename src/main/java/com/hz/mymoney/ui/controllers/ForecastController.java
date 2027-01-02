@@ -5,11 +5,13 @@ import com.hz.mymoney.data.models.Money;
 import com.hz.mymoney.ui.models.CashFlowForecast;
 import com.hz.mymoney.ui.services.CashFlowForecastService;
 import com.hz.mymoney.ui.utilities.PageSupport;
+import io.github.wimdeblauwe.htmx.spring.boot.mvc.HxRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
@@ -20,6 +22,7 @@ import static com.hz.mymoney.configuration.AccountConstants.MINIMUM_LIQUIDITY;
 import static com.hz.mymoney.ui.services.CashFlowForecastService.*;
 
 @Controller
+@RequestMapping("/forecast")
 @RequiredArgsConstructor
 @Log4j2
 public class ForecastController {
@@ -28,11 +31,26 @@ public class ForecastController {
 	private final ReleaseInfoContributor release;
 	private final CashFlowForecastService forecastService;
 
-	@GetMapping("/forecast")
+	@GetMapping
 	public String forecast(@RequestParam(required = false) String account,
 						   @RequestParam(required = false) String months,
 						   @RequestParam(required = false) String threshold,
 						   Model model) {
+		buildPage(account, months, threshold, model);
+		return "Forecast";
+	}
+
+	@HxRequest
+	@GetMapping("refresh")
+	public String refresh(@RequestParam(required = false) String account,
+	                      @RequestParam(required = false) String months,
+	                      @RequestParam(required = false) String threshold,
+	                      Model model) {
+		buildPage(account, months, threshold, model);
+		return "Forecast";
+	}
+
+	private void buildPage(String account, String months, String threshold, Model model) {
 		try {
 			PageSupport.populateDefaultModelData(model, release.getVersion());
 
@@ -54,7 +72,6 @@ public class ForecastController {
 		} catch (Exception e) {
 			log.error("Forecast Page Generation Exception {}", e.getMessage(), e);
 		}
-		return "Forecast";
 	}
 
 	static int parseMonths(String months) {

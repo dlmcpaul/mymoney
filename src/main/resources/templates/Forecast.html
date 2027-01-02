@@ -4,7 +4,10 @@
       lang="en">
 <body>
 <main>
-    <form class="ui form" method="get" th:action="@{/forecast}">
+    <form class="ui form" method="get" th:action="@{/forecast}" id="forecast-form"
+          th:hx-get="|@{/forecast/refresh}|" hx-swap="none"
+          hx-select-oob="#forecast-data"
+          hx-trigger="input changed delay:500ms">
         <div class="fields">
             <div class="six wide field">
                 <label for="forecast-account">Account</label>
@@ -21,21 +24,18 @@
                             th:selected="${period == selectedMonths}">6 months</option>
                 </select>
             </div>
-            <div class="four wide field">
+            <div class="three wide field">
                 <label for="forecast-threshold">Warn when balance is below</label>
                 <div class="ui labeled input">
                     <div class="ui basic label">$</div>
                     <input id="forecast-threshold" type="number" name="threshold" min="0" step="100" th:value="${threshold}"/>
                 </div>
             </div>
-            <div class="three wide field">
-                <label class="forecast-button-spacer" aria-hidden="true">&nbsp;</label>
-                <button class="ui primary fluid button" type="submit">Update forecast</button>
-            </div>
         </div>
     </form>
 
     <th:block th:if="${forecast != null}">
+        <div id="forecast-data">
         <div class="ui warning icon message" th:if="${forecast.hasWarning()}" role="status">
             <i class="exclamation triangle icon" aria-hidden="true"></i>
             <div class="content">
@@ -53,22 +53,34 @@
              th:text="|${forecast.overdueCount()} overdue scheduled payment(s) are counted from today because they haven't been posted yet.|">
         </div>
 
-        <div class="ui four small statistics forecast-statistics">
-            <div class="statistic">
-                <div class="value" th:text="${forecast.startBalance().formatCurrency()}">$0.00</div>
-                <div class="label">Today</div>
+        <div class="ui four cards">
+            <div class="small card">
+                <div class="content">
+                    <div class="header">Balance Today</div>
+                    <div class="description"><strong><span class="ui large text" th:text="${forecast.startBalance().formatCurrency()}"></span></strong></div>
+                    <div class="meta">From the Ledger</div>
+                </div>
             </div>
-            <div class="statistic" th:classappend="${forecast.lowestBalance().compareTo(forecast.threshold()) < 0} ? 'red'">
-                <div class="value" th:text="${forecast.lowestBalance().formatCurrency()}">$0.00</div>
-                <div class="label" th:text="|Lowest, ${#temporals.format(forecast.lowestDate(),'dd MMM', #locale)}|">Lowest</div>
+            <div class="small card">
+                <div class="content">
+                    <div class="header">Lowest Point</div>
+                    <div class="description"><strong><span class="ui large text" th:classappend="${forecast.lowestBalance().compareTo(forecast.threshold()) < 0} ? 'red'" th:text="${forecast.lowestBalance().formatCurrency()}"></span></strong></div>
+                    <div class="meta" th:text="|On ${#temporals.format(forecast.lowestDate(),'E, dd MMM yyy', #locale)}|">Lowest</div>
+                </div>
             </div>
-            <div class="statistic">
-                <div class="value" th:text="${forecast.endBalance().formatCurrency()}">$0.00</div>
-                <div class="label" th:text="|On ${#temporals.format(forecast.endDate(),'dd MMM yyyy', #locale)}|">End</div>
+            <div class="small card">
+                <div class="content">
+                    <div class="header">Balance at End</div>
+                    <div class="description"><strong><span class="ui large text" th:text="${forecast.endBalance().formatCurrency()}"></span></strong></div>
+                    <div class="meta" th:text="|On ${#temporals.format(forecast.endDate(),'E, dd MMM yyyy', #locale)}|">End</div>
+                </div>
             </div>
-            <div class="statistic" th:classappend="${forecast.netChange().isNegative()} ? 'red' : 'blue'">
-                <div class="value" th:text="${forecast.netChange().formatCurrency()}">$0.00</div>
-                <div class="label">Net change</div>
+            <div class="small card">
+                <div class="content">
+                    <div class="header">Net Change</div>
+                    <div class="description"><strong><span class="ui large text" th:classappend="${forecast.netChange().isNegative()} ? 'red' : 'blue'" th:text="${forecast.netChange().formatCurrency()}"></span></strong></div>
+                    <div class="meta" th:text="|After ${selectedMonths} Months|"></div>
+                </div>
             </div>
         </div>
 
@@ -114,11 +126,17 @@
             </tr>
             </tbody>
         </table>
+        </div>
     </th:block>
     <div class="ui error message" th:if="${forecast == null}">The forecast couldn't be built. Check the log for details.</div>
 </main>
 <script>
-    function onPageLoad() {
+    function onRefresh() {
+        let chartStatus = Chart.getChart("forecastCanvas"); // <canvas> id
+        if (chartStatus != undefined) {
+            chartStatus.destroy();
+        }
+
         const canvas = document.getElementById('forecastCanvas');
         if (canvas == null) {
             return;
@@ -174,7 +192,16 @@
                 }
             }
         });
+
+        }
+
+    function onPageLoad() {
+        onRefresh();
     }
+
+    htmx.onLoad(function loadChart() {
+        onRefresh();
+    });
 </script>
 </body>
 </html>
